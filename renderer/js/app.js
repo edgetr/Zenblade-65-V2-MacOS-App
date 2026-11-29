@@ -17,6 +17,7 @@ import { createDesktopController } from "./desktop-controller.js";
 import { createAdvancedUi } from "./advanced-ui.js";
 import { createSystemUi } from "./system-ui.js";
 import { installTypingTest } from "./typing-test.js";
+import { installUpdateNotice } from "./update-ui.js";
 import { $ } from "./dom.js";
 
 const kb = new ZenbladeDevice();
@@ -40,6 +41,7 @@ const ui = {
   desktop: null,
   advanced: null,
   system: null,
+  editor: null,
 };
 
 // Stamp of the Feel settings last written to the keyboard; Apply stays
@@ -68,6 +70,7 @@ function syncChrome() {
   });
   $("btnApplyKey").textContent = connected ? "Apply key" : "Save key";
   $("btnResetKey").textContent = "Use global feel";
+  ui.editor?.syncSummary();
   document.documentElement.toggleAttribute("data-device-busy", running);
   ui.desktop?.report();
   ui.advanced?.sync();
@@ -143,6 +146,7 @@ const editor = createKeyEditor({
     return gate.run("Key update", writeFeel);
   },
 });
+ui.editor = editor;
 
 function syncAll() {
   lighting.sync();
@@ -295,6 +299,7 @@ async function disconnect() {
 }
 
 installTypingTest();
+installUpdateNotice({ toast });
 syncAll();
 setConnected(false, null);
 const bootstrap = installBootstrapUi({

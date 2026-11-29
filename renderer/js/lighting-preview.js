@@ -120,7 +120,6 @@ export function paintEffectPreview(root, lighting, mode, phase = null) {
   previewKeys.forEach((previewKey) => {
     const key = nodes.get(previewKey.code);
     key.style.setProperty("--preview-rgb", rgbToCss(previewKey.rgb));
-    key.style.setProperty("--preview-glow", rgbToCss(previewKey.rgb, 0.52));
   });
 
   if (previewKeys.length !== LAYOUT_KEY_COUNT) {

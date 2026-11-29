@@ -59,12 +59,6 @@ export function createBoard({ state, onSelect, onPaint } = {}) {
     const css = rgbToCss(rgb);
     key.classList.toggle("is-lit", lit);
     key.style.setProperty("--key-rgb", css);
-    key.style.setProperty(
-      "--key-glow",
-      lit ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, .55)` : "transparent",
-    );
-    key.style.setProperty("--key-top", lit ? css : "#2a3038");
-    key.style.setProperty("--key-bot", lit ? css : "#1c2128");
   }
 
   const overrideSummary = (value) => {

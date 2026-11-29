@@ -222,6 +222,18 @@ pub fn app_set_login_item(webview: Webview, app: AppHandle, enabled: bool) -> Re
 }
 
 #[tauri::command]
+pub fn app_get_update(webview: Webview, app: AppHandle) -> Result<Option<crate::updater::UpdateInfo>, String> {
+    trusted(&webview)?;
+    Ok(crate::updater::available(&app))
+}
+
+#[tauri::command]
+pub async fn app_install_update(webview: Webview, app: AppHandle) -> Result<(), String> {
+    trusted(&webview)?;
+    crate::updater::install(app).await
+}
+
+#[tauri::command]
 pub async fn app_choose_applications(webview: Webview, app: AppHandle) -> Result<Vec<ApplicationInfo>, String> {
     trusted(&webview)?;
     crate::run_blocking(move || choose_applications(&app)).await

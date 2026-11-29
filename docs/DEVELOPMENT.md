@@ -69,7 +69,7 @@ An effective prompt for a coding agent should point it to this Architecture sect
 
 ## Releases and in-app updates
 
-Installed apps check `https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/latest.json` shortly after launch and then daily, and from **Zenblade → Check for Updates…**. They only install a bundle whose minisign signature matches the public key in `src-tauri/tauri.conf.json`.
+Installed apps check `https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/latest.json` shortly after launch and then every six hours, and from **Zenblade → Check for Updates…**. A found update appears as an **Update available** card in the sidebar (`renderer/js/update-ui.js`, `app_get_update` / `app_install_update`); background checks never open a dialog. They only install a bundle whose minisign signature matches the public key in `src-tauri/tauri.conf.json`.
 
 To ship a version:
 

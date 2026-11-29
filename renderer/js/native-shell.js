@@ -40,6 +40,8 @@
       getLoginItem: () => call("app_get_login_item"),
       setLoginItem: (enabled) =>
         call("app_set_login_item", { enabled: enabled === true }),
+      getUpdate: () => call("app_get_update"),
+      installUpdate: () => call("app_install_update"),
       exportProfile: (data) => call("app_export_profile", { payload: data ?? null }),
       importProfile: (profile) =>
         call("app_import_profile", { targetProfile: profile ?? null }),
@@ -61,6 +63,7 @@
       onSystemContext: subscribe("app:systemContext", payload),
       onSystemActionError: subscribe("app:systemActionError", payload),
       onLoginItem: subscribe("app:loginItem", payload),
+      onUpdate: subscribe("app:update", payload),
     }),
   });
 

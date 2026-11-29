@@ -10,6 +10,8 @@ const COMMANDS: &[&str] = &[
     "app_running_applications",
     "app_get_login_item",
     "app_set_login_item",
+    "app_get_update",
+    "app_install_update",
     "hid_get_devices",
     "hid_open",
     "hid_close",

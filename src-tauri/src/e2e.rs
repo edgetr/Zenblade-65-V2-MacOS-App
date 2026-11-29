@@ -30,6 +30,9 @@ pub fn e2e_window(app: tauri::AppHandle, action: String) {
             "docs-size" => {
                 let _ = window.set_size(tauri::LogicalSize::new(1200.0, 720.0));
             }
+            "min-size" => {
+                let _ = window.set_size(tauri::LogicalSize::new(900.0, 600.0));
+            }
             _ => {}
         }
     }

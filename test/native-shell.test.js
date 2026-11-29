@@ -13,6 +13,8 @@ const ELECTRON_PRELOAD_API = [
   "runningApplications",
   "getLoginItem",
   "setLoginItem",
+  "getUpdate",
+  "installUpdate",
   "exportProfile",
   "importProfile",
   "getSystemContext",
@@ -29,6 +31,7 @@ const ELECTRON_PRELOAD_API = [
   "onSystemContext",
   "onSystemActionError",
   "onLoginItem",
+  "onUpdate",
 ];
 
 function boot({ devices = [], fail = {} } = {}) {

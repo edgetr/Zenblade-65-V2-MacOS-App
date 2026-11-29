@@ -103,7 +103,6 @@ pub fn show_main_window(app: &AppHandle, panel: Option<&str>) {
     if let Some(panel) = panel {
         send_to_renderer(app, "app:navigate", panel);
     }
-    updater::offer_pending(app);
 }
 
 fn create_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -121,7 +120,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .title("Zenblade")
         .inner_size(1200.0, 820.0)
         .min_inner_size(900.0, 600.0)
-        .background_color(tauri::window::Color(0x10, 0x0e, 0x18, 0xff))
+        .background_color(tauri::window::Color(0x14, 0x14, 0x16, 0xff))
         .title_bar_style(TitleBarStyle::Overlay)
         .hidden_title(true)
         // Electron's trafficLightPosition {x: 16, y: 16} placed the button tops at
@@ -205,6 +204,8 @@ pub fn run() {
             commands::app_running_applications,
             commands::app_get_login_item,
             commands::app_set_login_item,
+            commands::app_get_update,
+            commands::app_install_update,
             hid::hid_get_devices,
             hid::hid_open,
             hid::hid_close,

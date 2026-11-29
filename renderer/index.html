@@ -8,23 +8,12 @@
   </head>
   <body>
     <div id="app">
-      <header class="titlebar" aria-label="Zenblade" data-tauri-drag-region></header>
-
       <aside class="sidebar">
-        <div class="sidebar__brand">
-          <img
-            class="sidebar__brand-icon"
-            src="assets/app-icon.png"
-            alt=""
-            draggable="false"
-          />
-          <div class="sidebar__brand-text">
-            <h1>Zenblade</h1>
-          </div>
-        </div>
+        <div class="sidebar__drag" data-tauri-drag-region></div>
+        <h1 class="sr-only">Zenblade</h1>
 
         <nav class="nav" id="nav">
-          <button class="nav__btn is-active" data-panel="keyboard" aria-current="page">
+          <button class="nav__btn is-active" data-panel="keyboard" title="Keyboard" aria-current="page">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <rect x="2" y="7" width="20" height="12" rx="2" />
@@ -33,7 +22,7 @@
             </span>
             <span class="label">Keyboard</span>
           </button>
-          <button class="nav__btn" data-panel="lighting">
+          <button class="nav__btn" data-panel="lighting" title="Lighting">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="12" cy="12" r="4" />
@@ -42,7 +31,7 @@
             </span>
             <span class="label">Lighting</span>
           </button>
-          <button class="nav__btn" data-panel="actuation">
+          <button class="nav__btn" data-panel="actuation" title="Feel">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M12 3v10" stroke-linecap="round" />
@@ -52,7 +41,7 @@
             </span>
             <span class="label">Feel</span>
           </button>
-          <button class="nav__btn" data-panel="profiles">
+          <button class="nav__btn" data-panel="profiles" title="Profiles">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2V7z" />
@@ -60,7 +49,7 @@
             </span>
             <span class="label">Profiles</span>
           </button>
-          <button class="nav__btn" data-panel="advanced">
+          <button class="nav__btn" data-panel="advanced" title="Advanced">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5" stroke-linecap="round" />
@@ -69,7 +58,7 @@
             </span>
             <span class="label">Advanced</span>
           </button>
-          <button class="nav__btn" data-panel="system">
+          <button class="nav__btn" data-panel="system" title="System">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 7h16M4 12h10M4 17h7" stroke-linecap="round" />
@@ -80,119 +69,135 @@
             <span class="label">System</span>
           </button>
         </nav>
+
+        <div class="update-card" id="updateCard" role="status" hidden>
+          <div class="update-card__text">
+            <strong>Update available</strong>
+            <span id="updateVersion"></span>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" id="btnInstallUpdate">Install and relaunch</button>
+        </div>
+
+        <div class="connect-top device" aria-label="Keyboard connection">
+          <div class="device__row">
+            <span class="device__dot" aria-hidden="true"></span>
+            <span class="device__offline">No keyboard</span>
+            <dl class="stat-inline" id="deviceStats">
+              <div class="stat-inline__item device-name">
+                <dt class="sr-only">Device</dt>
+                <dd id="statName">—</dd>
+              </div>
+              <div class="stat-inline__item sr-only">
+                <dt>PID</dt>
+                <dd id="statPid">—</dd>
+              </div>
+              <div class="stat-inline__item device-profile">
+                <dt class="sr-only">Profile</dt>
+                <dd id="statProfile">—</dd>
+              </div>
+            </dl>
+            <button class="btn btn--ghost btn--icon btn--sm" id="btnRefresh" aria-label="Refresh" title="Read the settings from the keyboard again" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
+            </button>
+          </div>
+          <div class="device-discovery" id="deviceDiscovery" hidden>
+            <button class="btn btn--primary btn--sm" id="btnChooseKeyboard">Connect keyboard</button>
+          </div>
+        </div>
       </aside>
 
       <main class="main">
-        <div class="connect-top" aria-label="Keyboard connection">
-          <div class="btn-row">
-            <button class="btn btn--ghost" id="btnRefresh" disabled>Refresh</button>
-            <div class="device-discovery" id="deviceDiscovery" hidden>
-              <button class="btn btn--primary btn--sm" id="btnChooseKeyboard">Connect keyboard</button>
-            </div>
-          </div>
-          <dl class="stat-inline" id="deviceStats">
-            <div class="stat-inline__item device-name">
-              <dt class="sr-only">Device</dt>
-              <dd id="statName">—</dd>
-            </div>
-            <div class="stat-inline__item sr-only">
-              <dt>PID</dt>
-              <dd id="statPid">—</dd>
-            </div>
-            <div class="stat-inline__item">
-              <dt>Profile</dt>
-              <dd id="statProfile">—</dd>
-            </div>
-          </dl>
-        </div>
-
         <div class="main__scroll">
           <section class="panel is-active" id="panel-keyboard">
-            <div class="panel__intro">
-              <div>
-                <h2>Keyboard</h2>
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>Keyboard</h2>
+              <div class="panel__actions" data-tauri-drag-region="false">
+                <div class="segmented" role="group" aria-label="Select keys">
+                  <button type="button" data-key-group="wasd">WASD</button>
+                  <button type="button" data-key-group="arrows">Arrows</button>
+                  <button type="button" data-key-group="modifiers">Modifiers</button>
+                </div>
+                <button type="button" class="btn btn--ghost" id="btnClearOverrides">No overrides</button>
               </div>
+            </header>
+
+            <p class="panel__hint">Click a key to set its own press point. Shift-click to select several.</p>
+            <div class="board-wrap">
+              <div class="board board--interactive" id="keyboardBoard" aria-label="Keyboard"></div>
             </div>
 
-            <div class="keyboard-layout">
-              <div class="card board-card">
-                <div class="board-toolbar">
-                  <p class="board-toolbar__hint">Click a key to tune it. Shift-click to select several.</p>
-                  <div class="btn-row" role="group" aria-label="Select keys">
-                    <button type="button" class="btn btn--ghost btn--sm" data-key-group="wasd">WASD</button>
-                    <button type="button" class="btn btn--ghost btn--sm" data-key-group="arrows">Arrows</button>
-                    <button type="button" class="btn btn--ghost btn--sm" data-key-group="modifiers">Modifiers</button>
-                    <button type="button" class="btn btn--ghost btn--sm" id="btnClearOverrides">No overrides</button>
-                  </div>
-                </div>
-                <div class="board-wrap board-wrap--premium">
-                  <div class="board board--interactive" id="keyboardBoard" aria-label="Keyboard"></div>
-                </div>
+            <div class="card key-editor" id="keyEditor">
+              <div class="key-editor__empty" id="keyEditorEmpty">
+                <h3 class="card__title">No keys selected</h3>
+                <p class="card__sub">Keys without their own setting follow Feel. Select keys above to give them a different press point, release point or Rapid Trigger.</p>
+                <dl class="typing-stats key-summary" aria-label="Current feel">
+                  <div class="typing-stat"><dt>Press</dt><dd id="summaryPress">—</dd></div>
+                  <div class="typing-stat"><dt>Release</dt><dd id="summaryRelease">—</dd></div>
+                  <div class="typing-stat"><dt>Rapid Trigger</dt><dd id="summaryRT">—</dd></div>
+                  <div class="typing-stat"><dt>Custom keys</dt><dd id="summaryKeys">0</dd></div>
+                </dl>
               </div>
-
-              <div class="card key-editor" id="keyEditor" hidden>
-                <div id="keyEditorEmpty" hidden></div>
-                <div class="key-editor__body" id="keyEditorBody" hidden>
-                  <div class="card-toolbar">
-                    <h3 class="card__title" id="keyEditorTitle">Key</h3>
-                    <button type="button" class="btn btn--ghost btn--sm" id="btnResetKey">Use global feel</button>
-                  </div>
+              <div class="key-editor__body" id="keyEditorBody" hidden>
+                <div class="key-editor__head">
+                  <h3 class="card__title" id="keyEditorTitle">Key</h3>
                   <p class="key-editor__keys" id="keyEditorKeys"></p>
+                </div>
+                <div class="key-editor__actions">
+                  <button type="button" class="btn btn--ghost" id="btnResetKey">Use global feel</button>
+                  <button type="button" class="btn btn--primary" id="btnApplyKey">Save key</button>
+                </div>
+                <div class="key-editor__travel">
                   <div class="field">
                     <label for="keyPress">Press <output id="keyOutPress">1.5 mm</output></label>
                     <input type="range" id="keyPress" title="Distance before this key registers a press." aria-description="Distance before this key registers a press." aria-label="Press point" min="1" max="40" value="15" />
+                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
                   </div>
                   <div class="field">
                     <label for="keyRelease">Release <output id="keyOutRelease">1.5 mm</output></label>
                     <input type="range" id="keyRelease" title="Return distance before this key releases." aria-description="Return distance before this key releases." aria-label="Release point" min="1" max="40" value="15" />
+                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
                   </div>
-                  <div class="key-editor__rt">
-                    <label class="select-field">
-                      <span>Rapid Trigger</span>
-                      <select class="select-input" id="keyRT">
-                        <option value="">Use Feel</option>
-                        <option value="on">On</option>
-                        <option value="off">Off</option>
-                      </select>
-                    </label>
-                    <label class="select-field">
-                      <span>Continuous</span>
-                      <select class="select-input" id="keyCRT" title="Stay in Rapid Trigger until the key is fully released.">
-                        <option value="">Use Feel</option>
-                        <option value="on">On</option>
-                        <option value="off">Off</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div class="btn-row">
-                    <button type="button" class="btn btn--primary" id="btnApplyKey">Save key</button>
-                  </div>
+                </div>
+                <div class="key-editor__rt">
+                  <label class="select-field">
+                    <span>Rapid Trigger</span>
+                    <select class="select-input" id="keyRT">
+                      <option value="">Use Feel</option>
+                      <option value="on">On</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
+                  <label class="select-field">
+                    <span>Continuous</span>
+                    <select class="select-input" id="keyCRT" title="Stay in Rapid Trigger until the key is fully released.">
+                      <option value="">Use Feel</option>
+                      <option value="on">On</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
                 </div>
               </div>
             </div>
           </section>
 
           <section class="panel" id="panel-lighting">
-            <div class="panel__intro">
-              <div>
-                <h2>Lighting</h2>
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>Lighting</h2>
+              <div class="panel__actions" data-tauri-drag-region="false">
+                <label class="switch">
+                  <input type="checkbox" id="lightOn" checked />
+                  <span>On</span>
+                </label>
+                <button class="btn btn--primary" id="btnApplyLighting">Apply</button>
               </div>
-            </div>
+            </header>
+
+            <div class="effect-preview" id="effectPreview" role="img"></div>
+
             <div class="lighting-layout">
               <div class="card lighting-effect-card">
-                <div class="card-toolbar">
-                  <h3 class="card__title">
-                    Effect
-                  </h3>
-                  <div class="lighting-effect-actions">
-                    <label class="switch switch--compact">
-                      <input type="checkbox" id="lightOn" checked />
-                      <span>On</span>
-                    </label>
-                    <button class="btn btn--primary btn--sm" id="btnApplyLighting">Apply</button>
-                  </div>
-                </div>
-                <div class="mode-categories" id="modeCategories"></div>
+                <h3 class="card__title">Effect</h3>
+                <div class="mode-categories segmented" id="modeCategories"></div>
                 <div class="mode-grid" id="modeGrid"></div>
                 <p class="mode-filter-note" id="modeFilterNotice" hidden></p>
                 <p class="sr-only" id="effectSelectionStatus" aria-live="polite"></p>
@@ -211,70 +216,67 @@
 
                 <div id="simpleColorControls">
                   <div class="color-row" id="fieldColor">
-                    <label for="lightColorPicker">Base color</label>
+                    <label for="lightColorPicker">Color</label>
                     <input type="color" id="lightColorPicker" value="#ff0000" aria-describedby="simpleColorReadout" />
-                    <input type="text" class="text-input mono color-hex" id="simpleColorReadout" value="#FF0000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Base color hex" />
+                    <input type="text" class="text-input text-input--mono color-hex" id="simpleColorReadout" value="#FF0000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Base color hex" />
                   </div>
                   <div class="color-presets" id="colorPresets" role="group" aria-label="Preset colors"></div>
                   <div class="color-swatches" id="colorSwatches" hidden aria-label="Effect colors"></div>
                 </div>
                 <p class="color-unavailable" id="colorUnavailable" hidden></p>
               </div>
-              <div class="effect-preview" id="effectPreview" role="img"></div>
             </div>
           </section>
 
           <section class="panel" id="panel-actuation">
-            <div class="panel__intro">
-              <div>
-                <h2>Feel</h2>
-              </div>
-              <div class="panel__actions">
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>Feel</h2>
+              <div class="panel__actions" data-tauri-drag-region="false">
+                <div class="segmented" role="group" aria-label="Presets">
+                  <button type="button" data-preset="gaming">Snappy</button>
+                  <button type="button" data-preset="balanced">Balanced</button>
+                  <button type="button" data-preset="typing">Typing</button>
+                </div>
                 <button class="btn btn--primary" id="btnApplyActuation">Apply</button>
               </div>
-            </div>
-            <div class="grid-3">
-              <div class="card">
-                <div class="field field--solo">
+            </header>
+
+            <div class="card feel-card">
+              <div class="feel-card__travel">
+                <div class="field">
                   <label for="actPress">Press <output id="outPress">1.5 mm</output></label>
                   <input type="range" id="actPress" title="Press point for keys without an override." aria-description="Press point for keys without an override." aria-label="Global press point" min="1" max="40" value="15" />
+                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
                 </div>
-              </div>
-              <div class="card">
-                <div class="field field--solo">
+                <div class="field">
                   <label for="actRelease">Release <output id="outRelease">1.5 mm</output></label>
                   <input type="range" id="actRelease" title="Release point for keys without an override." aria-description="Release point for keys without an override." aria-label="Global release point" min="1" max="40" value="15" />
+                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
                 </div>
               </div>
-              <div class="card card--center rt-card">
-                <label class="switch">
-                  <input type="checkbox" id="actRT" title="Retrigger keys when their direction changes." aria-description="Retrigger keys when their direction changes." checked />
-                  <span>Rapid Trigger</span>
+              <div class="feel-card__trigger">
+                <label class="switch switch--row">
+                  <span class="switch__text">Rapid Trigger<small>Retrigger as soon as a key changes direction</small></span>
+                  <input type="checkbox" id="actRT" aria-description="Retrigger keys when their direction changes." checked />
                 </label>
-                <label class="switch">
-                  <input type="checkbox" id="actCRT" title="Stay in Rapid Trigger until the key is fully released." aria-description="Stay in Rapid Trigger until the key is fully released." />
-                  <span>Continuous</span>
+                <label class="switch switch--row">
+                  <span class="switch__text">Continuous<small>Stay in Rapid Trigger until the key fully releases</small></span>
+                  <input type="checkbox" id="actCRT" aria-description="Stay in Rapid Trigger until the key is fully released." />
                 </label>
               </div>
             </div>
-            <div class="btn-row preset-row">
-              <button class="btn" data-preset="gaming">Snappy</button>
-              <button class="btn" data-preset="balanced">Balanced</button>
-              <button class="btn" data-preset="typing">Typing</button>
-            </div>
+
             <div class="card typing-test">
               <div class="card-toolbar">
-                <h3 class="card__title">
-                  Typing Test
-                </h3>
+                <h3 class="card__title">Typing test</h3>
                 <button type="button" class="btn btn--ghost btn--sm" id="btnClearTypingTest">Clear</button>
               </div>
               <textarea
                 id="typingTest"
                 class="typing-test__area"
-                rows="5"
-                spellcheck="true"
-                placeholder="" aria-label="Typing test"
+                rows="4"
+                spellcheck="false"
+                placeholder="Type here to try your press point and Rapid Trigger" aria-label="Typing test"
               ></textarea>
               <dl class="typing-stats" aria-live="polite">
                 <div class="typing-stat"><dt>WPM</dt><dd id="typingWpm">—</dd></div>
@@ -286,22 +288,16 @@
           </section>
 
           <section class="panel" id="panel-profiles">
-            <div class="panel__intro">
-              <div>
-                <h2>
-                  Profiles
-                </h2>
-              </div>
-            </div>
-            <div class="card-toolbar profiles-toolbar">
-              <div class="btn-row profile-actions">
-                <button type="button" class="btn btn--ghost btn--sm" id="btnImportProfile" title="Replace the selected profile with a .zenbladeprofile file">Import…</button>
-                <button type="button" class="btn btn--ghost btn--sm" id="btnExportProfile" title="Save the selected profile to a file">Export…</button>
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>Profiles</h2>
+              <div class="panel__actions profile-actions" data-tauri-drag-region="false">
                 <button type="button" class="btn btn--ghost btn--icon" id="btnRetrySync" aria-label="Re-apply profile" title="Re-apply profile" hidden>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
                 </button>
+                <button type="button" class="btn btn--ghost" id="btnImportProfile" title="Replace the selected profile with a .zenbladeprofile file">Import…</button>
+                <button type="button" class="btn btn--ghost" id="btnExportProfile" title="Save the selected profile to a file">Export…</button>
               </div>
-            </div>
+            </header>
             <div class="profile-grid" id="profileGrid" role="group" aria-label="Onboard profiles"></div>
 
             <div class="card profile-editor">
@@ -314,16 +310,17 @@
                   <span>Copy settings to</span>
                   <select class="select-input" id="profileCopyTarget"></select>
                 </label>
-                <button type="button" class="btn btn--ghost" id="btnCopyProfile">Copy</button>
-                <button type="button" class="btn btn--ghost" id="btnResetProfile" title="Return lighting, feel, key overrides and System controls to defaults">Reset</button>
+                <button type="button" class="btn" id="btnCopyProfile">Copy</button>
+                <button type="button" class="btn" id="btnResetProfile" title="Return lighting, feel, key overrides and System controls to defaults">Reset</button>
               </div>
             </div>
 
             <div class="card automation-card">
               <div class="card-toolbar">
-                <h3 class="card__title">
-                  Automatic profiles
-                </h3>
+                <div>
+                  <h3 class="card__title">Automatic profiles</h3>
+                  <p class="card__sub">Switch profiles when an app comes to the front</p>
+                </div>
                 <label class="switch switch--compact">
                   <input type="checkbox" id="automationEnabled" aria-label="Automatic profiles" />
                   <span class="sr-only">Automatic profiles</span>
@@ -331,9 +328,9 @@
               </div>
 
               <div class="automation-fallback">
-                <label class="switch switch--compact">
+                <label class="switch">
                   <input type="checkbox" id="automationRestoreDefault" />
-                  <span>Fallback</span>
+                  <span>Other apps use</span>
                 </label>
                 <label class="select-field" for="automationDefaultProfile">
                   <span class="sr-only">Fallback profile</span>
@@ -347,9 +344,7 @@
 
               <div class="automation-rules-head">
                 <strong>Apps</strong>
-                <button type="button" class="btn btn--primary btn--icon" id="btnAddApplications" aria-label="Add applications" title="Add applications" aria-expanded="false" aria-controls="appPicker">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                </button>
+                <button type="button" class="btn btn--sm" id="btnAddApplications" aria-expanded="false" aria-controls="appPicker">Add apps…</button>
               </div>
               <div class="app-picker" id="appPicker" hidden>
                 <p class="app-picker__title">Running apps</p>
@@ -359,19 +354,17 @@
                 </div>
               </div>
               <div class="automation-rules" id="automationRules"></div>
-              <p class="automation-empty" id="automationEmpty"></p>
+              <p class="automation-empty" id="automationEmpty">No apps yet. Add the apps that should switch profiles.</p>
             </div>
           </section>
 
           <section class="panel" id="panel-advanced">
-            <div class="panel__intro">
-              <div>
-                <h2>Advanced</h2>
-              </div>
-              <div class="panel__actions">
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>Advanced</h2>
+              <div class="panel__actions" data-tauri-drag-region="false">
                 <button type="button" class="btn btn--primary" id="btnLoadAdvanced">Load keyboard</button>
               </div>
-            </div>
+            </header>
 
             <p class="advanced-status" id="advancedStatus" aria-live="polite"></p>
 
@@ -382,13 +375,10 @@
                     <h3 class="card__title">Key remapping</h3>
                   </summary>
                   <div class="disclose__body">
-                    <div class="card-toolbar">
-                      <button type="button" class="btn btn--primary btn--sm" id="btnSaveRemap">Save mapping</button>
-                    </div>
                     <div class="board-wrap board-wrap--bare picker-wrap">
                       <div class="board board--interactive board--picker" id="remapBoard" aria-label="Choose the key to remap"></div>
                     </div>
-                    <div class="advanced-fields">
+                    <div class="advanced-fields remap-fields">
                       <label class="select-field">
                         <span>Layer</span>
                         <select class="select-input" id="remapLayer"></select>
@@ -401,6 +391,7 @@
                         <span>Assignment</span>
                         <select class="select-input" id="remapAssignment"></select>
                       </label>
+                      <button type="button" class="btn btn--primary" id="btnSaveRemap">Save mapping</button>
                     </div>
                     <p class="advanced-note" id="remapCurrent"></p>
                     <p class="advanced-note is-warning" id="remapEscNote" hidden>Escape is protected by the keyboard firmware and cannot be remapped.</p>
@@ -409,18 +400,14 @@
               </article>
 
               <article class="card advanced-card polling-card">
-                <details class="disclose">
-                  <summary class="disclose__summary">
-                    <h3 class="card__title">Polling rate</h3>
-                  </summary>
-                  <div class="disclose__body">
-                    <p>Fixed high-speed interval. Firmware has no rate setter.</p>
-                    <div class="polling-readout">
-                      <strong id="pollingValue">—</strong>
-                      <span id="pollingInterval">Connect the keyboard to verify</span>
-                    </div>
-                  </div>
-                </details>
+                <div>
+                  <h3 class="card__title">Polling rate</h3>
+                  <p class="card__sub">Fixed by the firmware</p>
+                </div>
+                <div class="polling-readout">
+                  <strong id="pollingValue">—</strong>
+                  <span id="pollingInterval">Connect the keyboard to verify</span>
+                </div>
               </article>
 
               <article class="card advanced-card">
@@ -430,12 +417,12 @@
                   </summary>
                   <div class="disclose__body">
                     <div class="card-toolbar">
+                      <label class="switch">
+                        <input type="checkbox" id="socdEnabled" />
+                        <span>Enable SOCD for this profile</span>
+                      </label>
                       <button type="button" class="btn btn--primary btn--sm" id="btnSaveSocd">Save SOCD</button>
                     </div>
-                    <label class="switch">
-                      <input type="checkbox" id="socdEnabled" />
-                      <span>Enable SOCD for this profile</span>
-                    </label>
                     <div class="advanced-fields">
                       <label class="select-field">
                         <span>Pair</span>
@@ -460,7 +447,7 @@
                         <select class="select-input" id="socdKey2"></select>
                       </label>
                     </div>
-                    <label class="switch switch--compact">
+                    <label class="switch">
                       <input type="checkbox" id="socdBottomOut" />
                       <span>Alternative behavior when both keys bottom out</span>
                     </label>
@@ -474,12 +461,6 @@
                     <h3 class="card__title">Macros</h3>
                   </summary>
                   <div class="disclose__body">
-                    <div class="card-toolbar">
-                      <div class="btn-row">
-                        <button type="button" class="btn btn--ghost btn--sm" id="btnLoadMacros">Load macros</button>
-                        <button type="button" class="btn btn--primary btn--sm" id="btnSaveMacro">Save macros</button>
-                      </div>
-                    </div>
                     <div class="macro-toolbar">
                       <label class="select-field">
                         <span>Slot</span>
@@ -488,6 +469,8 @@
                       <button type="button" class="btn" id="btnRecordMacro">Record</button>
                       <button type="button" class="btn btn--ghost" id="btnClearMacro">Clear</button>
                       <span class="advanced-note" id="macroStorage">Not loaded</span>
+                      <button type="button" class="btn btn--ghost" id="btnLoadMacros">Load macros</button>
+                      <button type="button" class="btn btn--primary" id="btnSaveMacro">Save macros</button>
                     </div>
                     <button type="button" class="macro-capture" id="macroCapture" hidden>
                       Recording — press keys, then Escape to stop
@@ -519,32 +502,31 @@
           </section>
 
           <section class="panel" id="panel-system">
-            <div class="panel__intro">
-              <div>
-                <h2>System</h2>
-              </div>
-            </div>
+            <header class="panel__intro" data-tauri-drag-region="deep">
+              <h2>System</h2>
+            </header>
 
             <div class="system-grid">
               <article class="card system-card system-card--actions">
                 <div class="card-toolbar">
                   <div>
                     <h3 class="card__title">Key controls</h3>
+                    <p class="card__sub">Run Mac functions from spare keys</p>
                   </div>
-                  <label class="switch switch--compact">
+                  <label class="switch">
                     <input type="checkbox" id="systemEnabled" />
-                    <span>Enabled</span>
+                    <span class="sr-only">Key controls enabled</span>
                   </label>
                 </div>
                 <div class="system-quick">
-                  <button type="button" class="btn btn--primary btn--sm" id="btnMediaPair">Use Page keys for tracks</button>
-                  <button type="button" class="btn btn--ghost btn--sm" id="btnAddSystemAction">Add control</button>
+                  <button type="button" class="btn btn--sm" id="btnMediaPair">Use Page keys for tracks</button>
+                  <button type="button" class="btn btn--sm" id="btnAddSystemAction">Add control</button>
                 </div>
                 <div class="system-list" id="systemActionList"></div>
                 <p class="system-empty" id="systemActionEmpty"></p>
                 <div class="system-footer">
                   <span id="systemMappingStatus">Connect the keyboard to sync controls.</span>
-                  <button type="button" class="btn btn--primary btn--sm" id="btnSyncSystemMappings">Sync controls</button>
+                  <button type="button" class="btn btn--primary" id="btnSyncSystemMappings">Sync controls</button>
                 </div>
               </article>
 
@@ -576,14 +558,14 @@
                   </summary>
                   <div class="disclose__body">
                     <div class="card-toolbar">
-                      <label class="switch switch--compact">
+                      <div class="system-capability">
+                        <strong>Shown in the app only</strong>
+                        <span>The firmware lights the whole board at once, so status colors appear on this map, not on the keyboard.</span>
+                      </div>
+                      <label class="switch">
                         <input type="checkbox" id="indicatorEnabled" />
-                        <span>Preview</span>
+                        <span>Show</span>
                       </label>
-                    </div>
-                    <div class="system-capability">
-                      <strong>Preview only</strong>
-                      <span>Status colors appear here only. The firmware supports whole-board RGB, not per-key status lighting.</span>
                     </div>
                     <div class="system-presets" aria-label="Quick indicator presets">
                       <button type="button" class="status-preset" data-indicator-preset="mic">Muted mic</button>
@@ -607,7 +589,7 @@
                     <h3 class="card__title">Open at login</h3>
                     <p class="system-card__note" id="loginItemNote">Starts quietly in the menu bar so profiles and key controls are ready.</p>
                   </div>
-                  <label class="switch switch--compact">
+                  <label class="switch">
                     <input type="checkbox" id="loginItemEnabled" />
                     <span class="sr-only">Open at login</span>
                   </label>

@@ -19,13 +19,15 @@ test('native commands are limited to the bundled page in the main window', () =>
   assert.deepEqual(plugins.sort(), [
     'core:event:allow-listen',
     'core:event:allow-unlisten',
+    'core:window:allow-internal-toggle-maximize',
     'core:window:allow-set-title',
+    'core:window:allow-start-dragging',
   ]);
   // Commands also re-check the caller, like Electron's trustedSender.
   const sources = [commands, hid];
   const handlers = sources.flatMap((source) =>
     [...source.matchAll(/#\[tauri::command\]\npub (?:async )?fn (\w+)\(/g)].map((m) => [source, m[1]]));
-  assert.equal(handlers.length, 15);
+  assert.equal(handlers.length, 17);
   for (const [source, name] of handlers) {
     const body = source.slice(source.indexOf(`fn ${name}(`));
     assert.match(body.slice(0, 500), /trusted(?:_webview)?\(&webview\)/, `${name} checks its caller`);

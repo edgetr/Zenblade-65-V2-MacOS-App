@@ -105,7 +105,7 @@ export function createKeyEditor({
   }
 
   function clear() {
-    $("keyEditor").hidden = true;
+    $("keyEditor").hidden = false;
     state.selectedKey = null;
     state.selectedKeys = [];
     $("keyEditorEmpty").hidden = false;
@@ -216,6 +216,7 @@ export function createKeyEditor({
         ? `Clear overrides (${count})`
         : "No overrides";
     }
+    syncSummary();
   }
 
   [["actPress", "outPress", "press"], ["actRelease", "outRelease", "release"]]
@@ -258,6 +259,20 @@ export function createKeyEditor({
     })
   );
 
+  // Shown while no key is selected: the Feel every other key uses.
+  function syncSummary() {
+    const a = state.actuation;
+    const values = {
+      summaryPress: formatMm(a.press),
+      summaryRelease: formatMm(a.release),
+      summaryRT: a.rapidTrigger ? (a.continuousRapidTrigger ? "Continuous" : "On") : "Off",
+      summaryKeys: String(Object.keys(state.keyOverrides).length),
+    };
+    for (const [id, text] of Object.entries(values)) {
+      if ($(id).textContent !== text) $(id).textContent = text;
+    }
+  }
+
   function syncFeel() {
     const a = state.actuation;
     $("actPress").value = a.press;
@@ -273,5 +288,5 @@ export function createKeyEditor({
     if (state.selectedKey) render();
   }
 
-  return { open, select, clear, syncFeel, syncOverrideTools };
+  return { open, select, clear, syncFeel, syncOverrideTools, syncSummary };
 }

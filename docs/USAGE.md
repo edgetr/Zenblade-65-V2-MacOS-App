@@ -20,7 +20,7 @@ The app intentionally omits firmware mode `2` (`Alpha Mods`) because it is not s
 - **Continuous** keeps a key in Rapid Trigger until it is fully released, instead of resetting at the press point.
 - **Snappy**, **Balanced**, and **Typing** provide starting points.
 - **Apply** writes the complete actuation matrix to the current keyboard profile. It is available when something has changed since the last write.
-- The **Typing Test** shows words per minute, average key hold time, and **Double presses**: re-presses within 25 ms of a release, which usually means a key is bouncing at a very short press point.
+- The **Typing test** shows words per minute, average key hold time, and **Double presses**: re-presses within 25 ms of a release, which usually means a key is bouncing at a very short press point.
 
 ### Keyboard
 
@@ -78,3 +78,7 @@ Rules match exact macOS bundle identifiers; the app does not assume or hardcode 
 Zenblade remains available from the macOS menu bar when its window is closed. The menu provides the current connection state, the three profiles by name, lighting power, automatic switching, **Mute or Unmute Microphone**, **Start Meeting Setup** (when the current profile has meeting devices), reconnect, **Open at Login**, and a shortcut back to the main window.
 
 After sleep, wake, unlock, or a supported keyboard reconnect, the app reconnects to the keyboard automatically and restores the current profile without opening a device chooser. If the keyboard is unavailable, local settings remain intact and **Connect keyboard** stays available.
+
+### Updates
+
+Zenblade checks for a new version shortly after it starts and every few hours while it runs. When one is available, an **Update available** card appears above the keyboard status in the sidebar; select **Install and relaunch** to install it. **Zenblade → Check for Updates…** checks immediately.

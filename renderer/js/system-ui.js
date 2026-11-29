@@ -474,6 +474,12 @@ export function createSystemUi({
     $("indicatorRowField").hidden = !row;
   }
 
+  function syncPriority() {
+    const input = $("indicatorPriority");
+    $("indicatorPriorityOut").textContent = input.value;
+    input.style.setProperty("--range-progress", `${Number(input.value)}%`);
+  }
+
   function openIndicatorEditor(rule = null, keyCode = null) {
     indicatorEditorReturn = document.activeElement;
     editingIndicatorId = rule?.id || null;
@@ -486,7 +492,7 @@ export function createSystemUi({
     $("indicatorRow").value = String(rule?.row || 0);
     $("indicatorColor").value = rule?.color || "#7c5cff";
     $("indicatorPriority").value = String(rule?.priority ?? 50);
-    $("indicatorPriorityOut").textContent = String(rule?.priority ?? 50);
+    syncPriority();
     syncIndicatorEditorVisibility();
     $("indicatorEditor").hidden = false;
     $("indicatorSource").focus();
@@ -614,9 +620,7 @@ export function createSystemUi({
   $("btnSaveIndicator").addEventListener("click", saveIndicator);
   $("indicatorSource").addEventListener("change", syncIndicatorEditorVisibility);
   $("indicatorTargetType").addEventListener("change", syncIndicatorEditorVisibility);
-  $("indicatorPriority").addEventListener("input", () => {
-    $("indicatorPriorityOut").textContent = $("indicatorPriority").value;
-  });
+  $("indicatorPriority").addEventListener("input", syncPriority);
   document.querySelectorAll("[data-indicator-preset]").forEach((button) => {
     button.addEventListener("click", () => {
       const kind = button.dataset.indicatorPreset;

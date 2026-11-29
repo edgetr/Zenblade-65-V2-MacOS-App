@@ -13,43 +13,64 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, Me
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(10);
-const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 const INSTALL: &str = "Install and Relaunch";
 const LATER: &str = "Later";
 
 #[derive(Default)]
 pub struct UpdateState {
     busy: AtomicBool,
-    /// A version the user postponed; automatic checks stay quiet about it.
-    postponed: Mutex<Option<String>>,
-    /// Found by a background check while the window was hidden in the menu
-    /// bar; offered the next time the window is opened.
-    pending: Mutex<Option<Update>>,
+    /// The newest release found by a check. The window's sidebar offers it
+    /// until it is installed, so background checks never interrupt with a
+    /// dialog.
+    available: Mutex<Option<Update>>,
 }
 
-fn window_visible(app: &AppHandle) -> bool {
-    crate::main_window(app)
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(false)
+/// What the sidebar shows about an available update.
+#[derive(Clone, serde::Serialize)]
+pub struct UpdateInfo {
+    version: String,
+    notes: String,
 }
 
-/// Offers an update found while the window was hidden. Called whenever the
-/// main window is shown.
-pub fn offer_pending(app: &AppHandle) {
-    let pending = app.state::<UpdateState>().pending.lock().unwrap_or_else(|e| e.into_inner()).take();
-    if let Some(update) = pending {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let state = app.state::<UpdateState>();
-            if state.busy.swap(true, Ordering::SeqCst) {
-                return;
-            }
-            if let Err(error) = offer(&app, update).await {
-                message(&app, "Update failed", &error, MessageDialogKind::Error).await;
-            }
-            state.busy.store(false, Ordering::SeqCst);
-        });
+fn info(update: &Update) -> UpdateInfo {
+    UpdateInfo { version: update.version.clone(), notes: release_notes(update) }
+}
+
+fn set_available(app: &AppHandle, update: Option<Update>) {
+    let payload = update.as_ref().map(info);
+    *app.state::<UpdateState>().available.lock().unwrap_or_else(|e| e.into_inner()) = update;
+    crate::send_to_renderer(app, "app:update", payload);
+}
+
+/// The update found by the last check, if any.
+pub fn available(app: &AppHandle) -> Option<UpdateInfo> {
+    app.state::<UpdateState>().available.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(info)
+}
+
+async fn download_and_restart(app: &AppHandle, update: Update) -> Result<(), String> {
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| format!("The update could not be installed: {e}"))?;
+    app.restart();
+}
+
+/// Installs the update the sidebar offers, then relaunches.
+pub async fn install(app: AppHandle) -> Result<(), String> {
+    let state = app.state::<UpdateState>();
+    let update = state
+        .available
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .ok_or("No update is available.")?;
+    if state.busy.swap(true, Ordering::SeqCst) {
+        return Err("An update check is already running.".into());
     }
+    let result = download_and_restart(&app, update).await;
+    state.busy.store(false, Ordering::SeqCst);
+    result
 }
 
 async fn message(app: &AppHandle, title: &str, text: &str, kind: MessageDialogKind) {
@@ -92,18 +113,15 @@ async fn offer(app: &AppHandle, update: Update) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let install = matches!(choice, MessageDialogResult::Custom(ref l) if l == INSTALL);
     if !install {
-        *app.state::<UpdateState>().postponed.lock().unwrap_or_else(|e| e.into_inner()) = Some(update.version.clone());
+        // "Later" keeps the sidebar offer.
         return Ok(());
     }
-    update
-        .download_and_install(|_, _| {}, || {})
-        .await
-        .map_err(|e| format!("The update could not be installed: {e}"))?;
-    app.restart();
+    download_and_restart(app, update).await
 }
 
-/// Checks GitHub for a newer release. `interactive` checks (from the menu)
-/// also report "up to date" and errors; background checks stay silent.
+/// Checks GitHub for a newer release and updates the sidebar offer.
+/// `interactive` checks (from the menu) also open the install dialog and
+/// report "up to date" and errors; background checks stay silent.
 pub async fn check(app: AppHandle, interactive: bool) {
     let state = app.state::<UpdateState>();
     if state.busy.swap(true, Ordering::SeqCst) {
@@ -118,26 +136,24 @@ pub async fn check(app: AppHandle, interactive: bool) {
             .map_err(|e| format!("Could not check for updates: {e}"))?;
         match update {
             Some(update) => {
-                let postponed = state.postponed.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                if !interactive && postponed.as_deref() == Some(update.version.as_str()) {
+                set_available(&app, Some(update.clone()));
+                if !interactive {
                     return Ok(());
                 }
-                if !interactive && !window_visible(&app) {
-                    *state.pending.lock().unwrap_or_else(|e| e.into_inner()) = Some(update);
-                    return Ok(());
-                }
-                if interactive {
-                    crate::show_main_window(&app, None);
-                }
+                crate::show_main_window(&app, None);
                 offer(&app, update).await
             }
             None if interactive => {
+                set_available(&app, None);
                 crate::show_main_window(&app, None);
                 let version = app.package_info().version.to_string();
                 message(&app, "You're up to date", &format!("Zenblade {version} is the latest version."), MessageDialogKind::Info).await;
                 Ok(())
             }
-            None => Ok(()),
+            None => {
+                set_available(&app, None);
+                Ok(())
+            }
         }
     }
     .await;
@@ -152,8 +168,8 @@ pub async fn check(app: AppHandle, interactive: bool) {
     state.busy.store(false, Ordering::SeqCst);
 }
 
-/// Background checks shortly after launch and then daily, since the app
-/// usually keeps running in the menu bar.
+/// Background checks shortly after launch and then every few hours, since
+/// the app usually keeps running in the menu bar.
 pub fn schedule(app: AppHandle) {
     if cfg!(debug_assertions) {
         return;
