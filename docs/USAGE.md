@@ -77,7 +77,7 @@ Rules match exact macOS bundle identifiers; the app does not assume or hardcode 
 
 Zenblade remains available from the macOS menu bar when its window is closed. The menu provides the current connection state, the three profiles by name, lighting power, automatic switching, **Mute or Unmute Microphone**, **Start Meeting Setup** (when the current profile has meeting devices), reconnect, **Open at Login**, and a shortcut back to the main window.
 
-After sleep, wake, unlock, or a supported keyboard reconnect, the app reconnects to the keyboard automatically and restores the current profile without opening a device chooser. If the keyboard is unavailable, local settings remain intact and **Connect keyboard** stays available.
+After sleep, wake, unlock, or a supported keyboard reconnect, the app reconnects to the keyboard automatically and restores the current profile without opening a device chooser. If the keyboard is unavailable, local settings remain intact and **Connect** stays available in the sidebar.
 
 ### Updates
 
