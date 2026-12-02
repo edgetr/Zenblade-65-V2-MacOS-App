@@ -1,7 +1,15 @@
+/* Lives in the sticky header beside Load keyboard: the actions are
+   right-aligned, so a message grows leftward and never pushes the cards. */
 .advanced-status {
-  margin: 0 0 12px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow: hidden;
   color: var(--fg-mute);
   font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .advanced-status.is-ok {
@@ -99,13 +107,22 @@
   min-width: 140px;
 }
 
-.macro-toolbar .advanced-note {
+/* Sized for "Stop recording" so the toolbar never reflows mid-recording. */
+#btnRecordMacro {
+  min-width: 9.2em;
+}
+
+#btnLoadMacros {
   margin-left: auto;
-  align-self: center;
+}
+
+/* Storage readout on its own line: its text changes when macros load and
+   while editing, and it would otherwise rewrap the buttons beside it. */
+.macro-storage {
   font-family: var(--font-mono);
 }
 
-.macro-toolbar .advanced-note.is-error {
+.macro-storage.is-error {
   color: var(--danger);
 }
 

@@ -47,6 +47,7 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
   function setStatus(message, kind = "") {
     const node = $("advancedStatus");
     node.textContent = message;
+    node.title = message;
     node.className = `advanced-status${kind ? ` is-${kind}` : ""}`;
   }
 
@@ -109,7 +110,6 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
     $("remapAssignment").disabled = !loaded || key === 0;
     $("btnSaveRemap").disabled = !state.connected || gate.running ||
       !loaded || key === 0;
-    $("remapEscNote").hidden = !loaded || key !== 0;
     if (current != null) {
       if (![...$("remapAssignment").options].some((item) =>
         Number(item.value) === current
@@ -118,8 +118,14 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
       }
       $("remapAssignment").value = String(current);
     }
-    $("remapCurrent").textContent = current == null
-      ? ""
+    // One line that is always filled, so the card keeps its height when the
+    // keymap arrives.
+    const escProtected = loaded && key === 0;
+    $("remapCurrent").classList.toggle("is-warning", escProtected);
+    $("remapCurrent").textContent = escProtected
+      ? "Escape is protected by the keyboard firmware and cannot be remapped."
+      : current == null
+      ? "Load keyboard to read the onboard assignment."
       : systemManaged
       ? `Onboard: ${describeHid(current)} · managed by System on this profile`
       : `Onboard: ${describeHid(current)}`;

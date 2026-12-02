@@ -122,11 +122,26 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+/* One geometry for every connection state: the offline label and the two-line
+   name/profile share a cell, and Refresh and Connect share the trailing slot,
+   so the card never resizes as the keyboard is found, connects or drops. */
 .device__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   min-height: 28px;
+}
+
+.device__offline,
+.stat-inline {
+  grid-area: 1 / 2;
+}
+
+#btnRefresh,
+.device-discovery {
+  grid-area: 1 / 3;
+  justify-self: end;
 }
 
 .device__dot {
@@ -145,17 +160,13 @@
 }
 
 .device__offline {
-  flex: 1;
   color: var(--fg-dim);
   font-size: var(--text-xs);
 }
 
-.device[data-connected] .device__offline {
-  display: none;
-}
-
+.device[data-connected] .device__offline,
 .device:not([data-connected]) .stat-inline {
-  display: none;
+  visibility: hidden;
 }
 
 .stat-inline {
@@ -189,10 +200,9 @@
   display: flex;
 }
 
-.device-discovery .btn {
-  flex: 1;
-}
-
+/* Connect never shares the slot with Refresh, even for the moment between a
+   reconnect and the discovery prompt being dismissed. */
+.device[data-connected] .device-discovery,
 .device-discovery[hidden] {
   display: none;
 }
@@ -284,8 +294,22 @@
 
 .panel__actions {
   display: flex;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+
+/* Fit the longest label each button swaps to ("Apply key", "Clear overrides
+   (68)"), so a label change never moves the controls beside it or shrinks the
+   button out from under a confirming second click. */
+#btnApplyKey {
+  min-width: 6.8em;
+}
+
+#btnClearOverrides {
+  min-width: 11.6em;
 }
 
 .panel__hint {
@@ -875,7 +899,6 @@ input[type="range"]:focus-visible,
   outline: none;
 }
 
-.advanced-status:empty,
 .advanced-note:empty,
 .system-empty:empty,
 .automation-empty:empty {
@@ -1111,15 +1134,23 @@ input[type="range"]:focus-visible,
     align-items: center;
     padding: 8px 4px;
   }
+  /* Dot above a fixed action slot that Refresh or Connect fills, or neither
+     while the keyboard is still being looked for. */
   .device__row {
-    flex-direction: column;
+    align-self: stretch;
+    grid-template-columns: auto;
+    grid-template-rows: 8px var(--control-sm);
+    justify-content: center;
+    justify-items: center;
+    row-gap: 10px;
+  }
+  #btnRefresh,
+  .device-discovery {
+    grid-area: 2 / 1;
+    justify-self: center;
   }
   .device-discovery .btn {
     padding: 0 6px;
-    font-size: 0;
-  }
-  .device-discovery .btn::after {
-    content: "Connect";
     font-size: var(--text-micro);
   }
   .update-card {

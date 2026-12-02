@@ -99,9 +99,9 @@
             <button class="btn btn--ghost btn--icon btn--sm" id="btnRefresh" aria-label="Refresh" title="Read the settings from the keyboard again" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
             </button>
-          </div>
-          <div class="device-discovery" id="deviceDiscovery" hidden>
-            <button class="btn btn--primary btn--sm" id="btnChooseKeyboard">Connect keyboard</button>
+            <div class="device-discovery" id="deviceDiscovery" hidden>
+              <button class="btn btn--primary btn--sm" id="btnChooseKeyboard" aria-label="Connect keyboard">Connect</button>
+            </div>
           </div>
         </div>
       </aside>
@@ -362,11 +362,10 @@
             <header class="panel__intro" data-tauri-drag-region="deep">
               <h2>Advanced</h2>
               <div class="panel__actions" data-tauri-drag-region="false">
+                <p class="advanced-status" id="advancedStatus" aria-live="polite"></p>
                 <button type="button" class="btn btn--primary" id="btnLoadAdvanced">Load keyboard</button>
               </div>
             </header>
-
-            <p class="advanced-status" id="advancedStatus" aria-live="polite"></p>
 
             <div class="advanced-grid">
               <article class="card advanced-card">
@@ -393,8 +392,7 @@
                       </label>
                       <button type="button" class="btn btn--primary" id="btnSaveRemap">Save mapping</button>
                     </div>
-                    <p class="advanced-note" id="remapCurrent"></p>
-                    <p class="advanced-note is-warning" id="remapEscNote" hidden>Escape is protected by the keyboard firmware and cannot be remapped.</p>
+                    <p class="advanced-note" id="remapCurrent">Load keyboard to read the onboard assignment.</p>
                   </div>
                 </details>
               </article>
@@ -468,10 +466,10 @@
                       </label>
                       <button type="button" class="btn" id="btnRecordMacro">Record</button>
                       <button type="button" class="btn btn--ghost" id="btnClearMacro">Clear</button>
-                      <span class="advanced-note" id="macroStorage">Not loaded</span>
                       <button type="button" class="btn btn--ghost" id="btnLoadMacros">Load macros</button>
                       <button type="button" class="btn btn--primary" id="btnSaveMacro">Save macros</button>
                     </div>
+                    <p class="advanced-note macro-storage" id="macroStorage">Not loaded</p>
                     <button type="button" class="macro-capture" id="macroCapture" hidden>
                       Recording — press keys, then Escape to stop
                     </button>
