@@ -61,9 +61,6 @@ const singleColorModes = new Set([
 ]);
 const gradientEndpointModes = new Set([3, 4]);
 
-export const UNSUPPORTED_LIGHT_MODES = new Set([2]);
-export const FALLBACK_LIGHT_MODE = 1;
-
 export const LIGHT_CATEGORIES = ["All", "Static", "Gradient", "Motion", "Reactive"];
 export const categoryForMode = (id) =>
   id <= 1 ? "Static" : id <= 22 ? "Gradient" : id <= 30 ? "Motion" : "Reactive";

@@ -1,4 +1,4 @@
-import { hsvToRgb, rgbToCss, rgbToHsv } from "./color.js";
+import { hsvToRgb, rgbToHsv } from "./color.js";
 import { lightingWirePreview } from "./protocol.js";
 
 const OFF = { r: 42, g: 40, b: 52 };
@@ -208,12 +208,6 @@ export function keyOverrideDisplayColor(lighting, pos) {
     hsv.h + 168,
     Math.max(55, hsv.s + 10),
     Math.max(72, hsv.v + 8),
-  );
-}
-
-export function lightingSwatchCss(lighting) {
-  return rgbToCss(
-    keyDisplayColor(lighting, { col: 0, row: 0, colCount: 1, rowCount: 1 }),
   );
 }
 

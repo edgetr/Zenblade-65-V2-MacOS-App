@@ -26,28 +26,6 @@ export function hsvToRgb(h, s, v) {
   };
 }
 
-export function hslToRgb(h, s, l) {
-  const hue = ((Number(h) % 360) + 360) % 360;
-  const sat = clamp(s, 0, 100) / 100;
-  const light = clamp(l, 0, 100) / 100;
-  const a = sat * Math.min(light, 1 - light);
-  const channel = (n) =>
-    Math.round(
-      255 *
-        (light -
-          a *
-            Math.max(
-              Math.min(
-                (n + hue / 30) % 12 - 3,
-                9 - ((n + hue / 30) % 12 - 3),
-                1,
-              ),
-              -1,
-            )),
-    );
-  return { r: channel(0), g: channel(8), b: channel(4) };
-}
-
 export function rgbToHsv(r, g, b) {
   const [rr, gg, bb] = [r, g, b].map((x) => clamp(x, 0, 255) / 255);
   const max = Math.max(rr, gg, bb),
@@ -65,29 +43,6 @@ export function rgbToHsv(r, g, b) {
     h: Math.round((h + 360) % 360),
     s: Math.round(max ? delta / max * 100 : 0),
     v: Math.round(max * 100),
-  };
-}
-
-export function rgbToHsl(r, g, b) {
-  const [rr, gg, bb] = [r, g, b].map((x) => clamp(x, 0, 255) / 255);
-  const max = Math.max(rr, gg, bb),
-    min = Math.min(rr, gg, bb),
-    d = max - min,
-    l = (max + min) / 2;
-  let h = 0, s = 0;
-  if (d) {
-    s = d / (1 - Math.abs(2 * l - 1));
-    h = 60 *
-      (max === rr
-        ? ((gg - bb) / d) % 6
-        : max === gg
-        ? (bb - rr) / d + 2
-        : (rr - gg) / d + 4);
-  }
-  return {
-    h: Math.round((h + 360) % 360),
-    s: Math.round(s * 100),
-    l: Math.round(l * 100),
   };
 }
 

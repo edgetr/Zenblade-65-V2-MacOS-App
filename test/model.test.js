@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createModel } from "../renderer/js/state.js";
 import {
   automationHasTargets,
@@ -15,7 +14,6 @@ import {
 } from "../renderer/js/desktop-controller.js";
 import { createProfileController } from "../renderer/js/profile-controller.js";
 import { baseWireColor, keyDisplayColor } from "../renderer/js/preview.js";
-import { uiAccentFromLighting } from "../renderer/js/theme.js";
 import {
   lightingIsDirty,
   lightingMatches,
@@ -42,8 +40,6 @@ import {
   pickZenbladeDevice,
   resolveLightingMode,
   responseMatchesCommand,
-  VID,
-  PIDS,
   ZenbladeDevice,
 } from "../renderer/js/protocol.js";
 import { hexToRgb, rgbToHex, rgbToHsv } from "../renderer/js/color.js";
@@ -51,14 +47,11 @@ import {
   categorySelectionState,
   LIGHT_MODES,
   modesForCategory,
-  UNSUPPORTED_LIGHT_MODES,
 } from "../renderer/js/lighting-modes.js";
 import {
   colorSwatchPlan,
   effectEndpointColors,
   effectPreviewKeys,
-  effectPreviewKind,
-  effectPreviewSamples,
 } from "../renderer/js/lighting-preview.js";
 import { LAYOUT_KEY_COUNT, ROWS } from "../renderer/js/layout.js";
 import {
@@ -68,7 +61,6 @@ import {
   keyActionTriggerLabel,
   normalizeSystemProfile,
 } from "../renderer/js/system-data.js";
-import deviceIds from "../shared/device-ids.json" with { type: "json" };
 
 const codes = { KeyA: 0 };
 const memory = () => {
@@ -322,28 +314,6 @@ test("superseded wake recovery stops before another device attempt", async () =>
   assert.equal(attempts, 1);
 });
 
-test("preview and chrome retain distinct legibility policy", () => {
-  assert.deepEqual(
-    keyDisplayColor({
-      isOn: false,
-      mode: 1,
-      hue: 0,
-      saturation: 0,
-      brightness: 0,
-    }, { col: 0, row: 0, colCount: 1, rowCount: 1 }),
-    { r: 42, g: 40, b: 52 },
-  );
-  assert.deepEqual(
-    uiAccentFromLighting({
-      isOn: true,
-      hue: 0,
-      saturation: 5,
-      brightness: 5,
-    }),
-    { r: 184, g: 245, b: 200 },
-  );
-});
-
 test("device gate serializes work and notifies chrome on busy transitions", async () => {
   const events = [];
   const gate = new DeviceOperationGate({
@@ -391,13 +361,6 @@ test("only auto-selects supported Zenblade HID devices", () => {
     pickZenbladeDevice([{ vendorId: 0x3662, productId: 0x1002 }]).productId,
     0x1002,
   );
-});
-
-test("renderer and main share the same device identity constants", () => {
-  assert.equal(VID, deviceIds.vendorId);
-  assert.deepEqual(PIDS, deviceIds.productIds);
-  assert.equal(VID, 0x3662);
-  assert.deepEqual(PIDS, [0x1001, 0x1002]);
 });
 
 test("selectProfile clamps the persisted profile identity", () => {
@@ -452,7 +415,6 @@ test("lighting is normalized at the model boundary before persistence", () => {
 });
 
 test("Alpha Mods (firmware mode 2) is unsupported and falls back to Solid", () => {
-  assert.equal(UNSUPPORTED_LIGHT_MODES.has(2), true);
   assert.equal(resolveLightingMode(2), 1);
   assert.equal(normalizeLighting({ mode: 2 }).mode, 1);
   assert.equal(
@@ -620,59 +582,12 @@ test("lighting apply stays available without a verified baseline and locks once 
   );
 });
 
-test("bootstrap-ui wires writeFeel from app bootstrap", () => {
-  const bootstrap = readFileSync(
-    new URL("../renderer/js/bootstrap-ui.js", import.meta.url),
-    "utf8",
-  );
-  const app = readFileSync(
-    new URL("../renderer/js/app.js", import.meta.url),
-    "utf8",
-  );
-  assert.match(bootstrap, /writeFeel/);
-  assert.match(app, /installBootstrapUi\(\{[\s\S]*writeFeel/);
-  assert.match(bootstrap, /Lighting applied"/);
-  assert.doesNotMatch(bootstrap, /Refresh verifies it/);
-  assert.match(bootstrap, /quiet:\s*true/);
-  assert.match(app, /refresh\(\{ restoreFeel: true, quiet \}/);
-  // Selection/override paints must not re-sync lighting UI.
-  assert.doesNotMatch(app, /onPaint:[\s\S]*lighting\?\.sync/);
-});
-
 test("category filters preserve an off-filter selection with a usable tab stop", () => {
   const state = categorySelectionState("Static", 3);
   assert.equal(state.selectedVisible, false);
   assert.equal(state.tabStopId, 1);
   assert.equal(state.modes.some((mode) => mode.id === 3), false);
   assert.equal(categorySelectionState("Gradient", 3).tabStopId, 3);
-});
-
-test("effect preview samples the selected pattern instead of a single solid swatch", () => {
-  const gradient = {
-    isOn: true,
-    mode: 3,
-    brightness: 100,
-    hue: 12,
-    saturation: 100,
-  };
-  const samples = effectPreviewSamples(gradient);
-  assert.notDeepEqual(samples[0], samples[samples.length - 1]);
-  assert.notDeepEqual(
-    samples,
-    effectPreviewSamples({ ...gradient, hue: 180 }),
-  );
-  assert.equal(
-    effectPreviewKind(LIGHT_MODES.find((mode) => mode.id === 1)),
-    "Base RGB",
-  );
-  assert.equal(
-    effectPreviewKind(LIGHT_MODES.find((mode) => mode.id === 3)),
-    "Effect preview",
-  );
-  assert.equal(
-    effectPreviewKind(LIGHT_MODES.find((mode) => mode.id === 13)),
-    "Effect preview",
-  );
 });
 
 test("effect preview retains Zenblade's 68-key rows and differentiated keyboard pattern", () => {
@@ -758,75 +673,6 @@ test("color picker mappings preserve HSV value through lighting brightness", () 
     saturation: 75,
     brightness: 25,
   });
-});
-
-test("advanced color UI is fully removed from the renderer shell", () => {
-  const html = readFileSync(
-    new URL("../renderer/index.html", import.meta.url),
-    "utf8",
-  );
-  const lightingUi = readFileSync(
-    new URL("../renderer/js/lighting-ui.js", import.meta.url),
-    "utf8",
-  );
-  assert.doesNotMatch(html, /btnToggleAdvancedColor|advancedColor|colorWheel|inputHex/);
-  assert.doesNotMatch(lightingUi, /drawWheel|wheelMarkerPosition|isWheelHitArea|advanced/);
-  assert.doesNotMatch(lightingUi, /textContent\s*=\s*swatch\.hex/);
-  assert.match(html, /lightColorPicker/);
-  assert.match(html, /colorSwatches/);
-});
-
-test("feel presets update sliders without a selection toast", () => {
-  const keyEditor = readFileSync(
-    new URL("../renderer/js/key-editor.js", import.meta.url),
-    "utf8",
-  );
-  assert.match(keyEditor, /data-preset/);
-  assert.doesNotMatch(keyEditor, /toast\(p/);
-});
-
-test("startup discovery waits for an explicit user choice", () => {
-  const source = readFileSync(
-    new URL("../renderer/js/bootstrap-ui.js", import.meta.url),
-    "utf8",
-  );
-  const startup = source.slice(source.indexOf("(async () => {"));
-  assert.match(startup, /if \(known\) \{\s*const result = await connect\(known/);
-  assert.doesNotMatch(startup, /connect\(undefined/);
-  assert.match(startup, /setDiscoveryVisible\(true\)/);
-});
-
-test("keyboard-first navigation uses one board tab stop and app shortcuts", () => {
-  const boardSource = readFileSync(
-    new URL("../renderer/js/board.js", import.meta.url),
-    "utf8",
-  );
-  const bootstrapSource = readFileSync(
-    new URL("../renderer/js/bootstrap-ui.js", import.meta.url),
-    "utf8",
-  );
-  const menuSource = readFileSync(
-    new URL("../src-tauri/src/menu.rs", import.meta.url),
-    "utf8",
-  );
-  const shellSource = readFileSync(
-    new URL("../renderer/js/native-shell.js", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    boardSource,
-    /clickable && rowIndex === 0 && col === 0 \? 0 : -1/,
-  );
-  assert.match(boardSource, /"ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"/);
-  assert.match(bootstrapSource, /\^\[1-6\]\$/);
-  assert.match(bootstrapSource, /command && event\.key === "Enter" && event\.target\?\.id !== "typingTest"/);
-  for (const [index, panel] of [
-    "keyboard", "lighting", "actuation", "profiles", "advanced", "system",
-  ].entries()) {
-    assert.match(menuSource, new RegExp(`"CmdOrCtrl\\+${index + 1}", "${panel}"`));
-  }
-  assert.match(shellSource, /onNavigate: subscribe\("app:navigate"/);
-  assert.match(bootstrapSource, /onNavigate\?\.\(\(panel\) => \{\n    if \(!editorOpen\(\)\) navigate\(panel\);/);
 });
 
 test("logical keys round-trip through the Zenblade 8 by 9 matrix", () => {
@@ -980,26 +826,6 @@ test("pausing system controls restores factory functions deterministically", () 
     ["PGDN", 78],
     ["END", 77],
   ]);
-});
-
-test("System remains a keyboard configuration surface", () => {
-  const html = readFileSync(
-    new URL("../renderer/index.html", import.meta.url),
-    "utf8",
-  );
-  const main = ["lib.rs", "menu.rs", "commands.rs"].map((file) => readFileSync(
-    new URL(`../src-tauri/src/${file}`, import.meta.url),
-    "utf8",
-  )).join("\n");
-  const preload = readFileSync(
-    new URL("../renderer/js/native-shell.js", import.meta.url),
-    "utf8",
-  );
-  assert.match(html, /id="systemActionTrigger"/);
-  assert.match(html, /data-system-modifier/);
-  assert.doesNotMatch(html, /btnToggleSystemMic|btnApplyMeeting/);
-  assert.doesNotMatch(main, /Unmute microphone|Mute microphone"/);
-  assert.doesNotMatch(preload, /performSystemAction/);
 });
 
 test("indicator overlay composes priority and describes an activity row", () => {

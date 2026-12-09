@@ -28,11 +28,6 @@ export function effectPreviewKeys(lighting, phase = null) {
   });
 }
 
-// Retained as a compact, test-friendly representation of the keyboard preview.
-export function effectPreviewSamples(lighting) {
-  return effectPreviewKeys(lighting).map(({ rgb }) => rgb);
-}
-
 export function effectPreviewKind(mode) {
   return mode?.id === 1 ? "Base RGB" : "Effect preview";
 }

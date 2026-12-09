@@ -15,7 +15,7 @@
     "dev": "tauri dev",
     "build": "npm run build:icons && tauri build --bundles app",
     "build:icons": "bash scripts/build-icons.sh",
-    "test": "node --experimental-default-type=module --test && cargo test --quiet --manifest-path src-tauri/Cargo.toml",
+    "test": "node --experimental-default-type=module --test test/*.test.js && cargo test --quiet --manifest-path src-tauri/Cargo.toml",
     "install-app": "bash scripts/install.sh",
     "update": "bash scripts/install.sh",
     "release": "bash scripts/release.sh",

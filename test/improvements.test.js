@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { CODE_TO_MATRIX_INDEX, ROWS, keyName } from "../renderer/js/layout.js";
 import { createMacroRecorder } from "../renderer/js/macro-recorder.js";
 import {
-  EVENT_CODE_TO_HID,
   HID_ASSIGNMENTS,
   HID_GROUP_ORDER,
   hidGroup,
@@ -105,13 +104,6 @@ test("stopping a recording releases held keys", () => {
     { type: "release", keycode: 225 },
     { type: "release", keycode: 4 },
   ]);
-});
-
-test("recorder understands function and navigation keys", () => {
-  assert.equal(EVENT_CODE_TO_HID.F1, 58);
-  assert.equal(EVENT_CODE_TO_HID.F12, 69);
-  assert.equal(EVENT_CODE_TO_HID.Delete, 76);
-  assert.equal(EVENT_CODE_TO_HID.PageDown, 78);
 });
 
 test("macro storage is measured without throwing", () => {

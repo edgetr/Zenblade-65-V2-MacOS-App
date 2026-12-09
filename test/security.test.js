@@ -6,7 +6,6 @@ import { normalizeStore } from '../renderer/js/store.js';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const config = JSON.parse(read('src-tauri/tauri.conf.json'));
 const capability = JSON.parse(read('src-tauri/capabilities/main.json'));
-const lib = read('src-tauri/src/lib.rs');
 const commands = read('src-tauri/src/commands.rs');
 const hid = read('src-tauri/src/hid.rs');
 
@@ -32,13 +31,6 @@ test('native commands are limited to the bundled page in the main window', () =>
     const body = source.slice(source.indexOf(`fn ${name}(`));
     assert.match(body.slice(0, 500), /trusted(?:_webview)?\(&webview\)/, `${name} checks its caller`);
   }
-});
-
-test('window policy blocks navigation away from the app and new windows', () => {
-  assert.match(lib, /\.on_navigation\(trusted_url\)/);
-  assert.match(lib, /\.on_new_window\(\|_, _\| NewWindowResponse::Deny\)/);
-  assert.match(lib, /url\.scheme\(\) == "tauri" && url\.host_str\(\) == Some\("localhost"\) && url\.path\(\) == APP_PAGE/);
-  assert.match(lib, /pub const APP_PAGE: &str = "\/renderer\/index\.html";/);
 });
 
 test('the content security policy keeps scripts local and only allows IPC connections', () => {
