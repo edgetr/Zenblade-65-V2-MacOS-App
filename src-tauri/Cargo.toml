@@ -1,6 +1,6 @@
 [package]
 name = "zenblade"
-version = "0.2.3"
+version = "0.2.4"
 description = "Mac app for the Pwnage Zenblade 65 V2 keyboard"
 authors = ["edgetr"]
 license = "MIT"

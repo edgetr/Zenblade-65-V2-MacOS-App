@@ -75,9 +75,19 @@ To ship a version:
 
 1. Bump `version` in `package.json` (Cargo and the bundle read it from there).
 2. Add `docs/releases/v<version>.md`; its text becomes the GitHub release notes and the in-app update notes.
-3. Run `npm run release` to build `dist/Zenblade-<version>-arm64.dmg`, its checksum, the signed `…app.tar.gz` update and `latest.json`. Check them, then `npm run release:publish` creates the GitHub release with all of them.
+3. Update the download links in `README.md` and `docs/index.html` to the new version.
+4. Run `npm run release` to build, Developer ID-sign (with Hardened Runtime), notarize, and staple `dist/Zenblade-<version>-arm64.dmg` plus its checksum, the notarized and minisign-signed `…app.tar.gz` update, and `latest.json`. Check them, then `npm run release:publish` creates the GitHub release with all of them.
 
-Signing uses `~/.tauri/zenblade-updater.key` (or `TAURI_SIGNING_PRIVATE_KEY`). Keep that key private and backed up: without it, installed copies cannot be updated and users must reinstall from a DMG.
+Release signing and notarization require:
+
+- A **Developer ID Application** certificate in the login Keychain. `scripts/release.sh` auto-detects it when one is present, or uses `APPLE_SIGNING_IDENTITY`. `bundle.macOS.hardenedRuntime` is enabled in `src-tauri/tauri.conf.json`, with no Hardened Runtime exception entitlements needed.
+- Apple notarization credentials via one of:
+  - A `notarytool` Keychain profile named `zenblade-notary` (or `APPLE_NOTARY_PROFILE`), created once with `xcrun notarytool store-credentials "zenblade-notary" ...`.
+  - App Store Connect API key env vars: `APPLE_API_KEY`, `APPLE_API_ISSUER`, and `APPLE_API_KEY_PATH`.
+  - Apple ID env vars: `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), and `APPLE_TEAM_ID`.
+- The Tauri updater private key at `~/.tauri/zenblade-updater.key` (or `TAURI_SIGNING_PRIVATE_KEY`) and its password (`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` or the `zenblade-updater-key` Keychain item). Keep that key private and backed up: without it, installed copies cannot be updated and users must reinstall from a DMG.
+
+`scripts/release.sh` verifies `codesign --verify --deep --strict`, Hardened Runtime flags, `xcrun stapler validate`, and `spctl --assess` on the app bundle, the DMG, and the extracted updater archive before writing `dist/`.
 
 After `npm run release`, `npm run preview:release` serves the DMG from `http://127.0.0.1:8765` for a local check. The DMG layout (`build/dmg-background.png`, icon positions) is configured under `bundle.macOS.dmg` in `tauri.conf.json`.
 

@@ -20,16 +20,15 @@ Settings remain editable while disconnected. System status maps are **app previe
 
 ## Install
 
-1. Download **[Zenblade-0.2.3-arm64.dmg](https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/Zenblade-0.2.3-arm64.dmg)** from the [latest release](https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest).
+1. Download **[Zenblade-0.2.4-arm64.dmg](https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/Zenblade-0.2.4-arm64.dmg)** from the [latest release](https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest).
 2. Open the DMG and drag **Zenblade** to **Applications**.
-3. Try opening Zenblade. If macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**, then confirm **Open**. On macOS 12, use **System Preferences → Security & Privacy**.
-4. Connect your keyboard over USB and select **Connect** in the sidebar.
+3. Open Zenblade, connect your keyboard over USB, and select **Connect** in the sidebar.
 
 After that, Zenblade checks for new versions and offers to install them; you don't need to download a DMG again. Upgrading from V0.1 keeps your profiles.
 
 **Requires an Apple-silicon Mac and macOS 12 or newer.** This release does not include an Intel build. Only the Zenblade 65 V2 is supported.
 
-This community build is ad-hoc signed and **not notarized by Apple**. Only approve a download you trust. The release includes a SHA-256 checksum. [Apple’s first-launch guidance](https://support.apple.com/en-gb/102445).
+Releases are signed with an Apple Developer ID certificate and notarized by Apple, and include a SHA-256 checksum. (Earlier builds through V0.2.3 were ad-hoc signed without Apple notarization.)
 
 No developer tools are needed for the DMG. macOS 12 is the build target; this release was exercised on the maintainer’s current Mac, not every supported macOS version.
 
@@ -91,10 +90,10 @@ The app is written to `src-tauri/target.nosync/release/bundle/macos/Zenblade.app
 | `npm run build:icons` | Compile the layered icon and Apple-grid fallbacks |
 | `npm run build` | Build the Apple-silicon application |
 | `npm run install-app` | Build, replace the local Applications copy, and open it |
-| `npm run release` | Build the DMG, checksum, signed update and `latest.json` into `dist/` |
+| `npm run release` | Build the Developer ID-signed, notarized DMG, checksum, signed update and `latest.json` into `dist/` |
 | `npm run release:publish` | Do the above and publish the GitHub release |
 
-[Architecture and contribution guide](docs/DEVELOPMENT.md) · [V0.2.3 release notes](docs/releases/v0.2.3.md) · [V0.2.2 release notes](docs/releases/v0.2.2.md) · [V0.2.1 release notes](docs/releases/v0.2.1.md) · [V0.2 release notes](docs/releases/v0.2.0.md) · [V0.1 release notes](docs/releases/v0.1.md)
+[Architecture and contribution guide](docs/DEVELOPMENT.md) · [V0.2.4 release notes](docs/releases/v0.2.4.md) · [V0.2.3 release notes](docs/releases/v0.2.3.md) · [V0.2.2 release notes](docs/releases/v0.2.2.md) · [V0.2.1 release notes](docs/releases/v0.2.1.md) · [V0.2 release notes](docs/releases/v0.2.0.md) · [V0.1 release notes](docs/releases/v0.1.md)
 
 ## Review the code and give feedback
 

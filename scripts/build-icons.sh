@@ -10,7 +10,7 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_dir"
-source_icon="build/icon-source/Zenblade.icon"
+source_icon="$repo_dir/build/icon-source/Zenblade.icon"
 work="$(mktemp -d /tmp/zenblade-icons.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 

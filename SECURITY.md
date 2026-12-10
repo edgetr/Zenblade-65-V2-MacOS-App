@@ -16,11 +16,11 @@ The interface runs in the system WebKit with no Node.js or general file/shell AP
 
 Profile imports are limited to 1 MiB, checked for the supported format, normalized to supported values, and confirmed before replacing local settings. Imported key maps discard inherited object-property names. The only subprocess is a fixed `/bin/ps` invocation with an argument array (for configured status rules), without shell interpolation or a general-purpose command runner.
 
-Review the implementation in [`src-tauri/capabilities/main.json`](src-tauri/capabilities/main.json), [`src-tauri/src/commands.rs`](src-tauri/src/commands.rs), [`src-tauri/src/hid.rs`](src-tauri/src/hid.rs), [`src-tauri/src/audio.rs`](src-tauri/src/audio.rs), [`src-tauri/src/updater.rs`](src-tauri/src/updater.rs), [`renderer/js/native-shell.js`](renderer/js/native-shell.js), and [`renderer/js/store.js`](renderer/js/store.js). The app is a normal user-level macOS process; this is not macOS App Sandbox or Apple notarization.
+Review the implementation in [`src-tauri/capabilities/main.json`](src-tauri/capabilities/main.json), [`src-tauri/src/commands.rs`](src-tauri/src/commands.rs), [`src-tauri/src/hid.rs`](src-tauri/src/hid.rs), [`src-tauri/src/audio.rs`](src-tauri/src/audio.rs), [`src-tauri/src/updater.rs`](src-tauri/src/updater.rs), [`renderer/js/native-shell.js`](renderer/js/native-shell.js), and [`renderer/js/store.js`](renderer/js/store.js). The app is a normal user-level macOS process with Hardened Runtime enabled; it is not macOS App Sandbox.
 
 ## Downloads and first launch
 
-Release DMGs are **ad-hoc signed**, without an Apple Developer ID certificate or Apple notarization. macOS may block first launch. If you trust the download, try opening the app, then use **System Settings → Privacy & Security → Open Anyway**, and confirm **Open**. On macOS 12, use System Preferences → Security & Privacy. See [Apple's instructions](https://support.apple.com/en-us/102445).
+Release DMGs and application bundles are signed with an Apple **Developer ID Application** certificate (with Hardened Runtime enabled) and **notarized by Apple** with stapled tickets, so macOS Gatekeeper accepts them without security overrides. (Historical releases through V0.2.3 were ad-hoc signed without Apple notarization.)
 
 The release includes a SHA-256 checksum. Save it next to the DMG and run:
 

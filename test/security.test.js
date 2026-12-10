@@ -41,6 +41,12 @@ test('the content security policy keeps scripts local and only allows IPC connec
   assert.match(csp, /connect-src 'self' ipc: http:\/\/ipc\.localhost(;|$)/);
 });
 
+test('macOS release bundling enables Hardened Runtime and does not force ad-hoc signing', () => {
+  const macOS = config.bundle.macOS;
+  assert.equal(macOS.hardenedRuntime, true);
+  assert.notEqual(macOS.signingIdentity, '-');
+});
+
 test('updates are only accepted from signed GitHub release builds', () => {
   const updater = config.plugins.updater;
   assert.match(updater.pubkey, /^[A-Za-z0-9+/=]{100,}$/);

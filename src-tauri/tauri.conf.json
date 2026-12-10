@@ -38,7 +38,7 @@
     ],
     "macOS": {
       "minimumSystemVersion": "12.0",
-      "signingIdentity": "-",
+      "hardenedRuntime": true,
       "files": {
         "Resources/Assets.car": "../build/Assets.car"
       },
