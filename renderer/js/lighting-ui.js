@@ -6,16 +6,12 @@ import {
 } from "./lighting-modes.js";
 import {
   hexToRgb,
-  rgbToCss,
   rgbToHex,
   rgbToHsv,
 } from "./color.js";
-import {
-  colorSwatchPlan,
-  paintEffectPreview,
-} from "./lighting-preview.js";
+import { paintEffectPreview } from "./lighting-preview.js";
 import { baseWireColor, lightingModeAnimates } from "./preview.js";
-import { lightingWirePreview, normalizeLighting } from "./protocol.js";
+import { normalizeLighting } from "./protocol.js";
 import { $ } from "./dom.js";
 
 export const lightingColorUpdate = (rgb) => {
@@ -75,7 +71,6 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
   let appliedBaseline = null;
 
   const currentMode = () => modeById(state.lighting.mode);
-  const allowsBaseColor = () => currentMode().usesColor;
   const schedulePaint = () => {
     if (paintFrame) return;
     paintFrame = requestAnimationFrame(() => {
@@ -147,7 +142,7 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
       button.className = "mode-chip";
       button.dataset.mode = mode.id;
       button.textContent = mode.name;
-      button.title = `${mode.category}: ${mode.name}`;
+      button.title = mode.name;
       button.setAttribute("role", "radio");
       grid.append(button);
     });
@@ -155,49 +150,12 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
     renderedMode = state.lighting.mode;
   }
 
-  function renderSwatches(plan) {
-    const root = $("colorSwatches");
-    if (!root) return;
-    const needsSwatches = plan.swatches.length > 0;
-    root.hidden = !needsSwatches;
-    root.setAttribute("aria-hidden", String(!needsSwatches));
-    if (!needsSwatches) {
-      root.innerHTML = "";
-      return;
-    }
-    const stamp = plan.swatches.map((s) => s.hex).join("|");
-    if (root.dataset.stamp === stamp && root.childElementCount === plan.swatches.length) {
-      // Nothing visual changed; preserve the existing Start/End labels.
-      return;
-    }
-    root.dataset.stamp = stamp;
-    root.innerHTML = "";
-    plan.swatches.forEach((swatch) => {
-      const item = document.createElement("div");
-      item.className = "color-swatch";
-      item.style.setProperty("--swatch-rgb", rgbToCss(swatch.rgb));
-      item.innerHTML =
-        `<span class="color-swatch__bubble" aria-hidden="true"></span>` +
-        `<span class="color-swatch__hex mono">${swatch.label} ${swatch.hex}</span>`;
-      item.setAttribute("title", `${swatch.label} ${swatch.hex}`);
-      item.setAttribute("aria-label", `${swatch.label} color ${swatch.hex}`);
-      root.append(item);
-    });
-  }
-
   function visibility() {
     const mode = currentMode();
     const params = mode.params;
     $("fieldBright").hidden = !params.includes("brightness");
     $("fieldSpeed").hidden = !mode.usesSpeed;
-    const canEditColor = allowsBaseColor();
-    const plan = colorSwatchPlan(state.lighting, mode);
-    $("simpleColorControls").hidden = !canEditColor;
-    $("fieldColor").hidden = !plan.showPicker;
-    $("colorUnavailable").hidden = canEditColor;
-    $("colorUnavailable").textContent =
-      "Effect preview uses the firmware’s multi-color palette.";
-    renderSwatches(plan);
+    $("simpleColorControls").hidden = !mode.usesColor;
   }
 
   function sync() {
@@ -220,7 +178,7 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
       const input = $(inputId);
       input.value = lighting[key];
       setRangeProgress(input, lighting[key]);
-      $(outputId).textContent = lighting[key];
+      $(outputId).textContent = `${lighting[key]}%`;
     });
     categoryGrid.querySelectorAll(".mode-category").forEach((button) => {
       const active = button.dataset.category === category;
@@ -235,14 +193,7 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
         ? 0
         : -1;
     });
-    const filterNotice = $("modeFilterNotice");
-    filterNotice.hidden = categoryState.selectedVisible;
-    filterNotice.textContent = categoryState.selectedVisible
-      ? ""
-      : `Selected: ${mode.name}. Showing ${category} effects.`;
-
     // Readouts and previews use wire-quantized colour, matching firmware bytes.
-    const wire = lightingWirePreview(lighting);
     const baseRgb = baseWireColor(lighting);
     const baseHex = rgbToHex(baseRgb).toUpperCase();
     if (document.activeElement !== $("lightColorPicker")) {
@@ -252,8 +203,6 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
       $("simpleColorReadout").value = baseHex;
       $("simpleColorReadout").classList.remove("is-invalid");
     }
-    $("simpleColorReadout").title =
-      `Hue ${wire.hue}° · Sat ${wire.saturation}% · Bright ${wire.brightness}%`;
     $("colorPresets").querySelectorAll(".color-preset").forEach((button) => {
       const rgb = hexToRgb(button.dataset.hex);
       const preset = rgbToHex(baseWireColor({ ...lighting, ...lightingColorUpdate(rgb) }));
@@ -370,7 +319,7 @@ export function createLightingUi({ model, paint, onChromeChange, onLightingPaint
     button.className = "color-preset";
     button.dataset.hex = hex;
     button.style.setProperty("--preset", hex);
-    button.title = `${name} ${hex}`;
+    button.title = name;
     button.setAttribute("aria-label", name);
     button.addEventListener("click", () => setColor(hexToRgb(hex)));
     return button;

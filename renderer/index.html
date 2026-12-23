@@ -61,9 +61,8 @@
           <button class="nav__btn" data-panel="system" title="System">
             <span class="nav__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M4 7h16M4 12h10M4 17h7" stroke-linecap="round" />
-                <circle cx="18" cy="12" r="2" />
-                <circle cx="15" cy="17" r="2" />
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M9 20h6M12 16v4" stroke-linecap="round" />
               </svg>
             </span>
             <span class="label">System</span>
@@ -71,32 +70,25 @@
         </nav>
 
         <div class="update-card" id="updateCard" role="status" hidden>
-          <div class="update-card__text">
-            <strong>Update available</strong>
-            <span id="updateVersion"></span>
-          </div>
-          <button type="button" class="btn btn--primary btn--sm" id="btnInstallUpdate">Install and relaunch</button>
+          <strong class="update-card__text" id="updateVersion"></strong>
+          <button type="button" class="btn btn--sm" id="btnInstallUpdate">Install and relaunch</button>
         </div>
 
         <div class="connect-top device" aria-label="Keyboard connection">
           <div class="device__row">
             <span class="device__dot" aria-hidden="true"></span>
             <span class="device__offline">No keyboard</span>
-            <dl class="stat-inline" id="deviceStats">
+            <dl class="stat-inline">
               <div class="stat-inline__item device-name">
-                <dt class="sr-only">Device</dt>
+                <dt class="sr-only">Keyboard</dt>
                 <dd id="statName">—</dd>
-              </div>
-              <div class="stat-inline__item sr-only">
-                <dt>PID</dt>
-                <dd id="statPid">—</dd>
               </div>
               <div class="stat-inline__item device-profile">
                 <dt class="sr-only">Profile</dt>
                 <dd id="statProfile">—</dd>
               </div>
             </dl>
-            <button class="btn btn--ghost btn--icon btn--sm" id="btnRefresh" aria-label="Refresh" title="Read the settings from the keyboard again" disabled>
+            <button class="btn btn--icon btn--sm" id="btnRefresh" aria-label="Refresh" title="Read the settings from the keyboard again" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
             </button>
             <div class="device-discovery" id="deviceDiscovery" hidden>
@@ -112,70 +104,56 @@
             <header class="panel__intro" data-tauri-drag-region="deep">
               <h2>Keyboard</h2>
               <div class="panel__actions" data-tauri-drag-region="false">
+                <button type="button" class="btn" id="btnClearOverrides" title="Make every key follow Feel" hidden>Reset all keys</button>
                 <div class="segmented" role="group" aria-label="Select keys">
                   <button type="button" data-key-group="wasd">WASD</button>
                   <button type="button" data-key-group="arrows">Arrows</button>
                   <button type="button" data-key-group="modifiers">Modifiers</button>
                 </div>
-                <button type="button" class="btn btn--ghost" id="btnClearOverrides">No overrides</button>
               </div>
             </header>
 
-            <p class="panel__hint">Click a key to set its own press point. Shift-click to select several.</p>
             <div class="board-wrap">
               <div class="board board--interactive" id="keyboardBoard" aria-label="Keyboard"></div>
             </div>
 
-            <div class="card key-editor" id="keyEditor">
-              <div class="key-editor__empty" id="keyEditorEmpty">
-                <h3 class="card__title">No keys selected</h3>
-                <p class="card__sub">Keys without their own setting follow Feel. Select keys above to give them a different press point, release point or Rapid Trigger.</p>
-                <dl class="typing-stats key-summary" aria-label="Current feel">
-                  <div class="typing-stat"><dt>Press</dt><dd id="summaryPress">—</dd></div>
-                  <div class="typing-stat"><dt>Release</dt><dd id="summaryRelease">—</dd></div>
-                  <div class="typing-stat"><dt>Rapid Trigger</dt><dd id="summaryRT">—</dd></div>
-                  <div class="typing-stat"><dt>Custom keys</dt><dd id="summaryKeys">0</dd></div>
-                </dl>
+            <p class="board-hint" id="keyEditorEmpty">Select a key to give it its own feel. Shift-click to select more.</p>
+            <div class="card key-editor" id="keyEditor" hidden>
+              <div class="key-editor__head">
+                <h3 class="card__title" id="keyEditorTitle">Key</h3>
+                <p class="key-editor__keys" id="keyEditorKeys"></p>
               </div>
-              <div class="key-editor__body" id="keyEditorBody" hidden>
-                <div class="key-editor__head">
-                  <h3 class="card__title" id="keyEditorTitle">Key</h3>
-                  <p class="key-editor__keys" id="keyEditorKeys"></p>
+              <div class="key-editor__actions">
+                <button type="button" class="btn" id="btnResetKey" title="Follow Feel again">Reset key</button>
+                <button type="button" class="btn btn--primary" id="btnApplyKey">Save key</button>
+              </div>
+              <div class="key-editor__travel">
+                <div class="field">
+                  <label for="keyPress">Press <output id="keyOutPress">1.5 mm</output></label>
+                  <input type="range" id="keyPress" title="How far the key travels before it registers" aria-label="Press point" min="1" max="40" value="15" />
                 </div>
-                <div class="key-editor__actions">
-                  <button type="button" class="btn btn--ghost" id="btnResetKey">Use global feel</button>
-                  <button type="button" class="btn btn--primary" id="btnApplyKey">Save key</button>
+                <div class="field">
+                  <label for="keyRelease">Release <output id="keyOutRelease">1.5 mm</output></label>
+                  <input type="range" id="keyRelease" title="How far the key returns before it releases" aria-label="Release point" min="1" max="40" value="15" />
                 </div>
-                <div class="key-editor__travel">
-                  <div class="field">
-                    <label for="keyPress">Press <output id="keyOutPress">1.5 mm</output></label>
-                    <input type="range" id="keyPress" title="Distance before this key registers a press." aria-description="Distance before this key registers a press." aria-label="Press point" min="1" max="40" value="15" />
-                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
-                  </div>
-                  <div class="field">
-                    <label for="keyRelease">Release <output id="keyOutRelease">1.5 mm</output></label>
-                    <input type="range" id="keyRelease" title="Return distance before this key releases." aria-description="Return distance before this key releases." aria-label="Release point" min="1" max="40" value="15" />
-                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
-                  </div>
-                </div>
-                <div class="key-editor__rt">
-                  <label class="select-field">
-                    <span>Rapid Trigger</span>
-                    <select class="select-input" id="keyRT">
-                      <option value="">Use Feel</option>
-                      <option value="on">On</option>
-                      <option value="off">Off</option>
-                    </select>
-                  </label>
-                  <label class="select-field">
-                    <span>Continuous</span>
-                    <select class="select-input" id="keyCRT" title="Stay in Rapid Trigger until the key is fully released.">
-                      <option value="">Use Feel</option>
-                      <option value="on">On</option>
-                      <option value="off">Off</option>
-                    </select>
-                  </label>
-                </div>
+              </div>
+              <div class="key-editor__rt">
+                <label class="select-field">
+                  <span>Rapid Trigger</span>
+                  <select class="select-input" id="keyRT" title="Presses the key again as soon as it changes direction">
+                    <option value="">Same as Feel</option>
+                    <option value="on">On</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+                <label class="select-field">
+                  <span>Continuous</span>
+                  <select class="select-input" id="keyCRT" title="Keeps Rapid Trigger active until the key is fully released">
+                    <option value="">Same as Feel</option>
+                    <option value="on">On</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
               </div>
             </div>
           </section>
@@ -183,12 +161,12 @@
           <section class="panel" id="panel-lighting">
             <header class="panel__intro" data-tauri-drag-region="deep">
               <h2>Lighting</h2>
+              <label class="switch" data-tauri-drag-region="false">
+                <input type="checkbox" id="lightOn" checked />
+                <span class="sr-only">Lighting</span>
+              </label>
               <div class="panel__actions" data-tauri-drag-region="false">
-                <label class="switch">
-                  <input type="checkbox" id="lightOn" checked />
-                  <span>On</span>
-                </label>
-                <button class="btn btn--primary" id="btnApplyLighting">Apply</button>
+                <button class="btn btn--primary" id="btnApplyLighting">Apply lighting</button>
               </div>
             </header>
 
@@ -196,34 +174,28 @@
 
             <div class="lighting-layout">
               <div class="card lighting-effect-card">
-                <h3 class="card__title">Effect</h3>
                 <div class="mode-categories segmented" id="modeCategories"></div>
                 <div class="mode-grid" id="modeGrid"></div>
-                <p class="mode-filter-note" id="modeFilterNotice" hidden></p>
                 <p class="sr-only" id="effectSelectionStatus" aria-live="polite"></p>
               </div>
-              <div class="card lighting-controls-card">
-                <div class="lighting-tuning">
-                  <div class="field" id="fieldBright">
-                    <label for="lightBright">Brightness <output id="outBright">80</output></label>
-                    <input type="range" id="lightBright" aria-label="Brightness" min="0" max="100" value="80" />
-                  </div>
-                  <div class="field" id="fieldSpeed">
-                    <label for="lightSpeed">Speed <output id="outSpeed">50</output></label>
-                    <input type="range" id="lightSpeed" aria-label="Effect speed" min="0" max="100" value="50" />
-                  </div>
+              <div class="card">
+                <div class="field" id="fieldBright">
+                  <label for="lightBright">Brightness <output id="outBright">80%</output></label>
+                  <input type="range" id="lightBright" aria-label="Brightness" min="0" max="100" value="80" />
+                </div>
+                <div class="field" id="fieldSpeed">
+                  <label for="lightSpeed">Speed <output id="outSpeed">50%</output></label>
+                  <input type="range" id="lightSpeed" aria-label="Effect speed" min="0" max="100" value="50" />
                 </div>
 
                 <div id="simpleColorControls">
-                  <div class="color-row" id="fieldColor">
+                  <div class="color-row">
                     <label for="lightColorPicker">Color</label>
-                    <input type="color" id="lightColorPicker" value="#ff0000" aria-describedby="simpleColorReadout" />
-                    <input type="text" class="text-input text-input--mono color-hex" id="simpleColorReadout" value="#FF0000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Base color hex" />
+                    <input type="color" id="lightColorPicker" value="#ff0000" />
+                    <input type="text" class="text-input text-input--mono color-hex" id="simpleColorReadout" value="#FF0000" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Color hex code" />
                   </div>
                   <div class="color-presets" id="colorPresets" role="group" aria-label="Preset colors"></div>
-                  <div class="color-swatches" id="colorSwatches" hidden aria-label="Effect colors"></div>
                 </div>
-                <p class="color-unavailable" id="colorUnavailable" hidden></p>
               </div>
             </div>
           </section>
@@ -237,7 +209,7 @@
                   <button type="button" data-preset="balanced">Balanced</button>
                   <button type="button" data-preset="typing">Typing</button>
                 </div>
-                <button class="btn btn--primary" id="btnApplyActuation">Apply</button>
+                <button class="btn btn--primary" id="btnApplyActuation">Apply feel</button>
               </div>
             </header>
 
@@ -245,23 +217,21 @@
               <div class="feel-card__travel">
                 <div class="field">
                   <label for="actPress">Press <output id="outPress">1.5 mm</output></label>
-                  <input type="range" id="actPress" title="Press point for keys without an override." aria-description="Press point for keys without an override." aria-label="Global press point" min="1" max="40" value="15" />
-                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
+                  <input type="range" id="actPress" title="How far a key travels before it registers" aria-label="Press point" min="1" max="40" value="15" />
                 </div>
                 <div class="field">
                   <label for="actRelease">Release <output id="outRelease">1.5 mm</output></label>
-                  <input type="range" id="actRelease" title="Release point for keys without an override." aria-description="Release point for keys without an override." aria-label="Global release point" min="1" max="40" value="15" />
-                  <div class="range-scale" aria-hidden="true"><span>0.1</span><span>2.0</span><span>4.0 mm</span></div>
+                  <input type="range" id="actRelease" title="How far a key returns before it releases" aria-label="Release point" min="1" max="40" value="15" />
                 </div>
               </div>
               <div class="feel-card__trigger">
-                <label class="switch switch--row">
-                  <span class="switch__text">Rapid Trigger<small>Retrigger as soon as a key changes direction</small></span>
-                  <input type="checkbox" id="actRT" aria-description="Retrigger keys when their direction changes." checked />
+                <label class="switch switch--row" title="Presses a key again as soon as it changes direction">
+                  <span>Rapid Trigger</span>
+                  <input type="checkbox" id="actRT" aria-description="Presses a key again as soon as it changes direction" checked />
                 </label>
-                <label class="switch switch--row">
-                  <span class="switch__text">Continuous<small>Stay in Rapid Trigger until the key fully releases</small></span>
-                  <input type="checkbox" id="actCRT" aria-description="Stay in Rapid Trigger until the key is fully released." />
+                <label class="switch switch--row" title="Keeps Rapid Trigger active until the key is fully released">
+                  <span>Continuous</span>
+                  <input type="checkbox" id="actCRT" aria-description="Keeps Rapid Trigger active until the key is fully released" />
                 </label>
               </div>
             </div>
@@ -269,20 +239,19 @@
             <div class="card typing-test">
               <div class="card-toolbar">
                 <h3 class="card__title">Typing test</h3>
-                <button type="button" class="btn btn--ghost btn--sm" id="btnClearTypingTest">Clear</button>
+                <button type="button" class="btn btn--sm" id="btnClearTypingTest">Clear test</button>
               </div>
               <textarea
                 id="typingTest"
                 class="typing-test__area"
                 rows="4"
                 spellcheck="false"
-                placeholder="Type here to try your press point and Rapid Trigger" aria-label="Typing test"
+                placeholder="Type here" aria-label="Typing test"
               ></textarea>
               <dl class="typing-stats" aria-live="polite">
-                <div class="typing-stat"><dt>WPM</dt><dd id="typingWpm">—</dd></div>
-                <div class="typing-stat"><dt>Avg hold</dt><dd id="typingHold">—</dd></div>
-                <div class="typing-stat" title="Re-presses within 25 ms of a release — usually a key bouncing."><dt>Double presses</dt><dd id="typingChatter">0</dd></div>
-                <div class="typing-stat"><dt>Keys</dt><dd id="typingKeys">0</dd></div>
+                <div class="typing-stat"><dt>Words per minute</dt><dd id="typingWpm">—</dd></div>
+                <div class="typing-stat"><dt>Average hold</dt><dd id="typingHold">—</dd></div>
+                <div class="typing-stat" title="Presses within 25 ms of a release. If you see these, increase Press."><dt>Double presses</dt><dd id="typingChatter">0</dd></div>
               </dl>
             </div>
           </section>
@@ -290,71 +259,47 @@
           <section class="panel" id="panel-profiles">
             <header class="panel__intro" data-tauri-drag-region="deep">
               <h2>Profiles</h2>
-              <div class="panel__actions profile-actions" data-tauri-drag-region="false">
-                <button type="button" class="btn btn--ghost btn--icon" id="btnRetrySync" aria-label="Re-apply profile" title="Re-apply profile" hidden>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
-                </button>
-                <button type="button" class="btn btn--ghost" id="btnImportProfile" title="Replace the selected profile with a .zenbladeprofile file">Import…</button>
-                <button type="button" class="btn btn--ghost" id="btnExportProfile" title="Save the selected profile to a file">Export…</button>
+              <div class="panel__actions" data-tauri-drag-region="false">
+                <button type="button" class="btn btn--primary" id="btnRetrySync" title="Some settings did not reach the keyboard" hidden>Re-apply profile</button>
+                <button type="button" class="btn" id="btnImportProfile" title="Replace the selected profile with one from a file">Import profile…</button>
+                <button type="button" class="btn" id="btnExportProfile" title="Save the selected profile to a file">Export profile…</button>
               </div>
             </header>
-            <div class="profile-grid" id="profileGrid" role="group" aria-label="Onboard profiles"></div>
+            <div class="profile-grid" id="profileGrid" role="group" aria-label="Profiles"></div>
 
             <div class="card profile-editor">
               <label class="text-field profile-name-field">
                 <span>Name</span>
                 <input type="text" class="text-input" id="profileName" maxlength="32" autocomplete="off" spellcheck="false" />
               </label>
-              <div class="profile-editor__actions">
+              <div class="profile-editor__copy">
                 <label class="select-field">
-                  <span>Copy settings to</span>
+                  <span>Copy to</span>
                   <select class="select-input" id="profileCopyTarget"></select>
                 </label>
-                <button type="button" class="btn" id="btnCopyProfile">Copy</button>
-                <button type="button" class="btn" id="btnResetProfile" title="Return lighting, feel, key overrides and System controls to defaults">Reset</button>
+                <button type="button" class="btn" id="btnCopyProfile">Copy settings</button>
               </div>
+              <button type="button" class="btn" id="btnResetProfile" title="Return this profile’s lighting, feel, keys and system controls to defaults">Reset profile</button>
             </div>
 
             <div class="card automation-card">
               <div class="card-toolbar">
-                <div>
-                  <h3 class="card__title">Automatic profiles</h3>
-                  <p class="card__sub">Switch profiles when an app comes to the front</p>
-                </div>
-                <label class="switch switch--compact">
-                  <input type="checkbox" id="automationEnabled" aria-label="Automatic profiles" />
+                <h3 class="card__title" title="Switches the profile when an app comes to the front">Automatic profiles</h3>
+                <label class="switch">
+                  <input type="checkbox" id="automationEnabled" />
                   <span class="sr-only">Automatic profiles</span>
                 </label>
               </div>
-
-              <div class="automation-fallback">
-                <label class="switch">
-                  <input type="checkbox" id="automationRestoreDefault" />
-                  <span>Other apps use</span>
-                </label>
-                <label class="select-field" for="automationDefaultProfile">
-                  <span class="sr-only">Fallback profile</span>
-                  <select class="select-input" id="automationDefaultProfile">
-                    <option value="0">Profile 1</option>
-                    <option value="1">Profile 2</option>
-                    <option value="2">Profile 3</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="automation-rules-head">
-                <strong>Apps</strong>
-                <button type="button" class="btn btn--sm" id="btnAddApplications" aria-expanded="false" aria-controls="appPicker">Add apps…</button>
-              </div>
+              <div id="automationRules"></div>
+              <label class="automation-rule">
+                <span class="automation-rule__app">Other apps</span>
+                <select class="select-input" id="automationDefaultProfile"></select>
+              </label>
+              <button type="button" class="btn btn--sm" id="btnAddApplications" aria-expanded="false" aria-controls="appPicker">Add apps…</button>
               <div class="app-picker" id="appPicker" hidden>
-                <p class="app-picker__title">Running apps</p>
-                <div class="app-picker__list" id="appPickerList"></div>
-                <div class="app-picker__footer">
-                  <button type="button" class="btn btn--ghost btn--sm" id="btnBrowseApplications">Choose from Applications…</button>
-                </div>
+                <div class="app-picker__list" id="appPickerList" role="group" aria-label="Running apps"></div>
+                <button type="button" class="btn btn--sm" id="btnBrowseApplications">Choose from Applications…</button>
               </div>
-              <div class="automation-rules" id="automationRules"></div>
-              <p class="automation-empty" id="automationEmpty">No apps yet. Add the apps that should switch profiles.</p>
             </div>
           </section>
 
@@ -362,20 +307,19 @@
             <header class="panel__intro" data-tauri-drag-region="deep">
               <h2>Advanced</h2>
               <div class="panel__actions" data-tauri-drag-region="false">
-                <p class="advanced-status" id="advancedStatus" aria-live="polite"></p>
-                <button type="button" class="btn btn--primary" id="btnLoadAdvanced">Load keyboard</button>
+                <button type="button" class="btn btn--primary" id="btnLoadAdvanced" title="Read the key mappings and SOCD pairs stored on the keyboard">Load keyboard</button>
               </div>
             </header>
 
-            <div class="advanced-grid">
-              <article class="card advanced-card">
+            <div class="card-stack">
+              <article class="card">
                 <details class="disclose" open>
                   <summary class="disclose__summary">
                     <h3 class="card__title">Key remapping</h3>
                   </summary>
                   <div class="disclose__body">
-                    <div class="board-wrap board-wrap--bare picker-wrap">
-                      <div class="board board--interactive board--picker" id="remapBoard" aria-label="Choose the key to remap"></div>
+                    <div class="board-wrap">
+                      <div class="board board--interactive" id="remapBoard" aria-label="Choose the key to remap"></div>
                     </div>
                     <div class="advanced-fields remap-fields">
                       <label class="select-field">
@@ -383,44 +327,29 @@
                         <select class="select-input" id="remapLayer"></select>
                       </label>
                       <label class="select-field">
-                        <span>Physical key</span>
+                        <span>Key</span>
                         <select class="select-input" id="remapKey"></select>
                       </label>
-                      <label class="select-field advanced-field--wide">
-                        <span>Assignment</span>
+                      <label class="select-field">
+                        <span id="remapAssignmentLabel">Assignment</span>
                         <select class="select-input" id="remapAssignment"></select>
                       </label>
-                      <button type="button" class="btn btn--primary" id="btnSaveRemap">Save mapping</button>
+                      <button type="button" class="btn" id="btnSaveRemap">Save mapping</button>
                     </div>
-                    <p class="advanced-note" id="remapCurrent">Load keyboard to read the onboard assignment.</p>
                   </div>
                 </details>
               </article>
 
-              <article class="card advanced-card polling-card">
-                <div>
-                  <h3 class="card__title">Polling rate</h3>
-                  <p class="card__sub">Fixed by the firmware</p>
-                </div>
-                <div class="polling-readout">
-                  <strong id="pollingValue">—</strong>
-                  <span id="pollingInterval">Connect the keyboard to verify</span>
-                </div>
-              </article>
-
-              <article class="card advanced-card">
+              <article class="card">
                 <details class="disclose">
-                  <summary class="disclose__summary">
+                  <summary class="disclose__summary" title="Choose what happens when two opposite keys are held together">
                     <h3 class="card__title">SOCD pairs</h3>
                   </summary>
                   <div class="disclose__body">
-                    <div class="card-toolbar">
-                      <label class="switch">
-                        <input type="checkbox" id="socdEnabled" />
-                        <span>Enable SOCD for this profile</span>
-                      </label>
-                      <button type="button" class="btn btn--primary btn--sm" id="btnSaveSocd">Save SOCD</button>
-                    </div>
+                    <label class="switch switch--row">
+                      <span>Use SOCD pairs in this profile</span>
+                      <input type="checkbox" id="socdEnabled" />
+                    </label>
                     <div class="advanced-fields">
                       <label class="select-field">
                         <span>Pair</span>
@@ -429,9 +358,9 @@
                       <label class="select-field">
                         <span>Rule</span>
                         <select class="select-input" id="socdMode">
-                          <option value="0">No rule (unused)</option>
-                          <option value="1">Last input wins</option>
-                          <option value="2">Neutral</option>
+                          <option value="0">No rule</option>
+                          <option value="1">Last key pressed wins</option>
+                          <option value="2">Neither key</option>
                           <option value="3">Key 1 wins</option>
                           <option value="4">Key 2 wins</option>
                         </select>
@@ -445,15 +374,18 @@
                         <select class="select-input" id="socdKey2"></select>
                       </label>
                     </div>
-                    <label class="switch">
-                      <input type="checkbox" id="socdBottomOut" />
+                    <label class="switch switch--row">
                       <span>Alternative behavior when both keys bottom out</span>
+                      <input type="checkbox" id="socdBottomOut" />
                     </label>
+                    <div class="card-actions">
+                      <button type="button" class="btn" id="btnSaveSocd">Save pairs</button>
+                    </div>
                   </div>
                 </details>
               </article>
 
-              <article class="card advanced-card macro-card">
+              <article class="card">
                 <details class="disclose">
                   <summary class="disclose__summary">
                     <h3 class="card__title">Macros</h3>
@@ -461,17 +393,16 @@
                   <div class="disclose__body">
                     <div class="macro-toolbar">
                       <label class="select-field">
-                        <span>Slot</span>
+                        <span>Macro</span>
                         <select class="select-input" id="macroSlot"></select>
                       </label>
-                      <button type="button" class="btn" id="btnRecordMacro">Record</button>
-                      <button type="button" class="btn btn--ghost" id="btnClearMacro">Clear</button>
-                      <button type="button" class="btn btn--ghost" id="btnLoadMacros">Load macros</button>
-                      <button type="button" class="btn btn--primary" id="btnSaveMacro">Save macros</button>
+                      <button type="button" class="btn" id="btnRecordMacro">Record keys</button>
+                      <button type="button" class="btn" id="btnClearMacro">Clear macro</button>
+                      <button type="button" class="btn" id="btnLoadMacros">Load macros</button>
+                      <button type="button" class="btn" id="btnSaveMacro">Save macros</button>
                     </div>
-                    <p class="advanced-note macro-storage" id="macroStorage">Not loaded</p>
                     <button type="button" class="macro-capture" id="macroCapture" hidden>
-                      Recording — press keys, then Escape to stop
+                      Recording. Press Escape to stop.
                     </button>
                     <div class="macro-add-row">
                       <label class="select-field">
@@ -484,15 +415,15 @@
                           <option value="1000">1 second</option>
                         </select>
                       </label>
-                      <button type="button" class="btn btn--ghost" id="btnAddMacroDelay">Add delay</button>
+                      <button type="button" class="btn" id="btnAddMacroDelay">Add delay</button>
                       <label class="text-field macro-text-field">
                         <span>Text</span>
-                        <input type="text" id="macroText" maxlength="200" placeholder="ASCII text" />
+                        <input type="text" id="macroText" maxlength="200" title="Unaccented letters, numbers and symbols" />
                       </label>
-                      <button type="button" class="btn btn--ghost" id="btnAddMacroText">Add text</button>
+                      <button type="button" class="btn" id="btnAddMacroText">Add text</button>
                     </div>
                     <ol class="macro-actions" id="macroActions"></ol>
-                    <p class="advanced-note" id="macroEmpty">Load a macro slot, then record keys or add an action.</p>
+                    <p class="note is-error" id="macroStorage" hidden>The macros don’t fit on the keyboard. Remove some actions to save.</p>
                   </div>
                 </details>
               </article>
@@ -504,40 +435,35 @@
               <h2>System</h2>
             </header>
 
-            <div class="system-grid">
-              <article class="card system-card system-card--actions">
+            <div class="card-stack">
+              <article class="card">
                 <div class="card-toolbar">
-                  <div>
-                    <h3 class="card__title">Key controls</h3>
-                    <p class="card__sub">Run Mac functions from spare keys</p>
-                  </div>
+                  <h3 class="card__title" title="Control your Mac from Home, Page Up, Page Down and End">Key controls</h3>
                   <label class="switch">
                     <input type="checkbox" id="systemEnabled" />
-                    <span class="sr-only">Key controls enabled</span>
+                    <span class="sr-only">Key controls</span>
                   </label>
                 </div>
-                <div class="system-quick">
-                  <button type="button" class="btn btn--sm" id="btnMediaPair">Use Page keys for tracks</button>
-                  <button type="button" class="btn btn--sm" id="btnAddSystemAction">Add control</button>
+                <div id="systemActionList"></div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn--sm" id="btnAddSystemAction">Add control…</button>
+                  <button type="button" class="btn btn--sm" id="btnMediaPair">Use Page Up and Page Down for tracks</button>
                 </div>
-                <div class="system-list" id="systemActionList"></div>
-                <p class="system-empty" id="systemActionEmpty"></p>
-                <div class="system-footer">
-                  <span id="systemMappingStatus">Connect the keyboard to sync controls.</span>
+                <div class="system-issue" id="systemMappingIssue" hidden>
+                  <p class="note is-error" id="systemMappingStatus" role="status"></p>
                   <button type="button" class="btn btn--primary" id="btnSyncSystemMappings">Sync controls</button>
                 </div>
               </article>
 
-              <article class="card system-card system-card--audio">
+              <article class="card">
                 <details class="disclose">
-                  <summary class="disclose__summary">
+                  <summary class="disclose__summary" title="Audio devices to switch to when you apply the meeting setup">
                     <h3 class="card__title">Meeting setup</h3>
                   </summary>
                   <div class="disclose__body">
-                    <span class="mic-pill" id="systemMicState">Checking mic…</span>
-                    <div class="system-audio-fields">
+                    <div class="advanced-fields">
                       <label class="select-field">
-                        <span>Microphone</span>
+                        <span id="systemMicLabel">Microphone</span>
                         <select class="select-input" id="systemInputDevice"></select>
                       </label>
                       <label class="select-field">
@@ -549,115 +475,102 @@
                 </details>
               </article>
 
-              <article class="card system-card system-card--indicators">
+              <article class="card">
                 <details class="disclose">
                   <summary class="disclose__summary">
                     <h3 class="card__title">Status map</h3>
                   </summary>
                   <div class="disclose__body">
                     <div class="card-toolbar">
-                      <div class="system-capability">
-                        <strong>Shown in the app only</strong>
-                        <span>The firmware lights the whole board at once, so status colors appear on this map, not on the keyboard.</span>
-                      </div>
-                      <label class="switch">
+                      <select class="select-input" id="indicatorPreset" aria-label="Add status">
+                        <option value="">Add status…</option>
+                        <option value="mic">Muted microphone</option>
+                        <option value="codex">Codex</option>
+                        <option value="claude">Claude Code</option>
+                        <option value="grok">Grok</option>
+                        <option value="activity">Any coding agent</option>
+                        <option value="custom">Custom…</option>
+                      </select>
+                      <label class="switch" title="The keyboard lights all its keys together, so status colors can only be shown in the app">
+                        <span>Show colors in the app</span>
                         <input type="checkbox" id="indicatorEnabled" />
-                        <span>Show</span>
                       </label>
                     </div>
-                    <div class="system-presets" aria-label="Quick indicator presets">
-                      <button type="button" class="status-preset" data-indicator-preset="mic">Muted mic</button>
-                      <button type="button" class="status-preset" data-indicator-preset="codex">Codex</button>
-                      <button type="button" class="status-preset" data-indicator-preset="claude">Claude Code</button>
-                      <button type="button" class="status-preset" data-indicator-preset="grok">Grok</button>
-                      <button type="button" class="status-preset" data-indicator-preset="activity">Agent activity row</button>
-                      <button type="button" class="status-preset" id="btnAddIndicator">Custom</button>
+                    <div class="board-wrap">
+                      <div class="board board--interactive" id="indicatorBoard" role="group" aria-label="Status map"></div>
                     </div>
-                    <div class="board-wrap system-board-wrap">
-                      <div class="board system-board" id="indicatorBoard" role="group" aria-label="Live status map" title="Click a key to add or edit its indicator"></div>
-                    </div>
-                    <div class="system-list system-list--rules" id="indicatorRuleList"></div>
-                    <p class="system-empty" id="indicatorEmpty"></p>
+                    <div id="indicatorRuleList"></div>
                   </div>
                 </details>
               </article>
-              <article class="card system-card system-card--app">
-                <div class="card-toolbar">
-                  <div>
-                    <h3 class="card__title">Open at login</h3>
-                    <p class="system-card__note" id="loginItemNote">Starts quietly in the menu bar so profiles and key controls are ready.</p>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="loginItemEnabled" />
-                    <span class="sr-only">Open at login</span>
-                  </label>
-                </div>
+
+              <article class="card">
+                <label class="switch switch--row" title="Zenblade starts in the menu bar">
+                  <span class="card__title">Open at login</span>
+                  <input type="checkbox" id="loginItemEnabled" />
+                </label>
               </article>
             </div>
 
             <div class="system-editor" id="systemActionEditor" hidden>
               <div class="system-editor__surface" role="dialog" aria-modal="true" aria-labelledby="systemActionEditorTitle">
-                <div class="card-toolbar">
-                  <h3 class="card__title" id="systemActionEditorTitle">Add control</h3>
-                  <button type="button" class="btn btn--ghost btn--sm" id="btnCancelSystemAction">Cancel</button>
-                </div>
-                <div class="advanced-fields system-action-fields">
-                  <label class="select-field">
-                    <span>Trigger</span>
-                    <select class="select-input" id="systemActionTrigger">
-                      <option value="replace">Replace a key</option>
-                      <option value="shortcut">Modifier + key</option>
-                    </select>
-                  </label>
+                <h3 class="card__title" id="systemActionEditorTitle">Add control</h3>
+                <div class="advanced-fields">
                   <label class="select-field">
                     <span>Key</span>
                     <select class="select-input" id="systemActionKey"></select>
                   </label>
+                  <label class="select-field">
+                    <span>Pressed</span>
+                    <select class="select-input" id="systemActionTrigger">
+                      <option value="replace">On its own</option>
+                      <option value="shortcut">With modifiers</option>
+                    </select>
+                  </label>
+                  <fieldset class="system-modifiers" id="systemModifierField" hidden>
+                    <legend>Modifiers</legend>
+                    <label><input type="checkbox" value="Command" data-system-modifier /><span>⌘ Command</span></label>
+                    <label><input type="checkbox" value="Control" data-system-modifier /><span>⌃ Control</span></label>
+                    <label><input type="checkbox" value="Alt" data-system-modifier /><span>⌥ Option</span></label>
+                    <label><input type="checkbox" value="Shift" data-system-modifier /><span>⇧ Shift</span></label>
+                  </fieldset>
                   <label class="select-field advanced-field--wide">
-                    <span>Function</span>
+                    <span>Action</span>
                     <select class="select-input" id="systemActionType"></select>
                   </label>
                 </div>
-                <fieldset class="system-modifiers" id="systemModifierField" hidden>
-                  <legend>Modifiers</legend>
-                  <label><input type="checkbox" value="Command" data-system-modifier /><span>⌘ Command</span></label>
-                  <label><input type="checkbox" value="Control" data-system-modifier /><span>⌃ Control</span></label>
-                  <label><input type="checkbox" value="Alt" data-system-modifier /><span>⌥ Option</span></label>
-                  <label><input type="checkbox" value="Shift" data-system-modifier /><span>⇧ Shift</span></label>
-                </fieldset>
-                <p class="system-action-hint" id="systemActionHint">The selected key is replaced on the keyboard and restored when this binding is removed.</p>
-                <button type="button" class="btn btn--primary" id="btnSaveSystemAction">Add control</button>
+                <div class="card-actions">
+                  <button type="button" class="btn" id="btnCancelSystemAction">Cancel</button>
+                  <button type="button" class="btn btn--primary" id="btnSaveSystemAction">Add control</button>
+                </div>
               </div>
             </div>
 
             <div class="system-editor" id="indicatorEditor" hidden>
               <div class="system-editor__surface" role="dialog" aria-modal="true" aria-labelledby="indicatorEditorTitle">
-                <div class="card-toolbar">
-                  <h3 class="card__title" id="indicatorEditorTitle">Add indicator</h3>
-                  <button type="button" class="btn btn--ghost btn--sm" id="btnCancelIndicator">Cancel</button>
-                </div>
-                <div class="indicator-editor-grid">
+                <h3 class="card__title" id="indicatorEditorTitle">Add status</h3>
+                <div class="advanced-fields">
                   <label class="select-field">
                     <span>When</span>
                     <select class="select-input" id="indicatorSource">
                       <option value="mic-muted">Microphone is muted</option>
-                      <option value="mic-live">Microphone is live</option>
-                      <option value="process">A process is running</option>
+                      <option value="mic-live">Microphone is on</option>
+                      <option value="process">An app or command is running</option>
                     </select>
+                  </label>
+                  <label class="text-field" id="indicatorMatchField">
+                    <span>App or command</span>
+                    <input class="text-input" id="indicatorMatch" maxlength="80" placeholder="codex, claude" title="Separate several names with commas" />
                   </label>
                   <label class="text-field">
                     <span>Name</span>
-                    <input class="text-input" id="indicatorName" maxlength="60" placeholder="Build running" />
-                  </label>
-                  <label class="text-field" id="indicatorMatchField">
-                    <span>Process contains · comma means any</span>
-                    <input class="text-input" id="indicatorMatch" maxlength="80" placeholder="codex, claude" />
+                    <input class="text-input" id="indicatorName" maxlength="60" />
                   </label>
                   <label class="select-field">
                     <span>Show on</span>
                     <select class="select-input" id="indicatorTargetType">
                       <option value="key">One key</option>
-                      <option value="row">Activity row</option>
+                      <option value="row">A row of keys</option>
                     </select>
                   </label>
                   <label class="select-field" id="indicatorKeyField">
@@ -666,24 +579,21 @@
                   </label>
                   <label class="select-field" id="indicatorRowField" hidden>
                     <span>Row</span>
-                    <select class="select-input" id="indicatorRow">
-                      <option value="0">Number row</option>
-                      <option value="1">Q row</option>
-                      <option value="2">A row</option>
-                      <option value="3">Z row</option>
-                      <option value="4">Bottom row</option>
-                    </select>
+                    <select class="select-input" id="indicatorRow"></select>
+                  </label>
+                  <label class="field" title="The status with the highest priority shows when several use the same key">
+                    <span>Priority <output id="indicatorPriorityOut">50</output></span>
+                    <input type="range" id="indicatorPriority" min="0" max="100" value="50" />
                   </label>
                   <label class="color-field">
                     <span>Color</span>
                     <input type="color" id="indicatorColor" value="#7c5cff" />
                   </label>
-                  <label class="field field--solo">
-                    <span>Priority <output id="indicatorPriorityOut">50</output></span>
-                    <input type="range" id="indicatorPriority" min="0" max="100" value="50" />
-                  </label>
                 </div>
-                <button type="button" class="btn btn--primary" id="btnSaveIndicator">Save indicator</button>
+                <div class="card-actions">
+                  <button type="button" class="btn" id="btnCancelIndicator">Cancel</button>
+                  <button type="button" class="btn btn--primary" id="btnSaveIndicator">Save status</button>
+                </div>
               </div>
             </div>
           </section>

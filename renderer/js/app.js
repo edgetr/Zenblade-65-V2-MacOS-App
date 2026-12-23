@@ -55,22 +55,27 @@ function syncChrome() {
   const running = gate.running;
   const deviceBusy = !connected || running;
   const lightingDirty = ui.lighting?.isDirty() ?? false;
-  const hasKeySelected = !!state.selectedKey;
+  const selectedKeys = state.selectedKeys?.length
+    ? state.selectedKeys
+    : [state.selectedKey].filter(Boolean);
+  const keyNoun = selectedKeys.length > 1 ? "keys" : "key";
 
   $("btnRefresh").disabled = deviceBusy;
   $("btnRefresh").hidden = !connected;
   document.querySelector(".connect-top").toggleAttribute("data-connected", connected);
   $("btnApplyLighting").disabled = deviceBusy || !lightingDirty;
   $("btnApplyActuation").disabled = deviceBusy || feelStamp() === feelBaseline;
-  $("btnApplyKey").disabled = running || !hasKeySelected;
-  $("btnResetKey").disabled = running || !hasKeySelected;
+  $("btnApplyKey").disabled = running || !selectedKeys.length;
+  $("btnResetKey").disabled = running ||
+    !selectedKeys.some((code) => state.keyOverrides[code]);
   $("btnImportProfile").disabled = running;
   document.querySelectorAll(".profile-card").forEach((card) => {
     card.disabled = running;
   });
-  $("btnApplyKey").textContent = connected ? "Apply key" : "Save key";
-  $("btnResetKey").textContent = "Use global feel";
-  ui.editor?.syncSummary();
+  $("btnApplyKey").textContent = `${connected ? "Apply" : "Save"} ${keyNoun}`;
+  // Connect is the filled button while no keyboard is connected.
+  $("btnApplyKey").classList.toggle("btn--primary", connected);
+  $("btnResetKey").textContent = `Reset ${keyNoun}`;
   document.documentElement.toggleAttribute("data-device-busy", running);
   ui.desktop?.report();
   ui.advanced?.sync();
@@ -85,9 +90,6 @@ const gate = new DeviceOperationGate({
 function setConnected(on, info) {
   state.connected = on;
   $("statName").textContent = info?.productName || "—";
-  $("statPid").textContent = info
-    ? `0x${info.productId.toString(16).padStart(4, "0")}`
-    : "—";
   if (!on) {
     ui.lighting?.clearAppliedBaseline();
     feelBaseline = null;
@@ -143,7 +145,7 @@ const editor = createKeyEditor({
   connected: () => state.connected,
   onApply: async () => {
     if (!kb.connected) return;
-    return gate.run("Key update", writeFeel);
+    return gate.run(writeFeel);
   },
 });
 ui.editor = editor;
@@ -180,7 +182,7 @@ ui.profiles = createProfilesUi({
   onRunningApplications: () => window.zenShell?.runningApplications?.(),
   onCopy: async (target) => {
     const source = state.profile;
-    await gate.run("Profile copy", async () => {
+    await gate.run(async () => {
       model.duplicateProfile(source, target);
       // SOCD lives in each onboard profile and can be written without
       // switching; everything else is applied when the profile is selected.
@@ -190,7 +192,7 @@ ui.profiles = createProfilesUi({
     toast(`${model.labelFor(source)} copied to ${model.labelFor(target)}`, "ok");
   },
   onReset: async () => {
-    const applied = await gate.run("Profile reset", async () => {
+    const applied = await gate.run(async () => {
       model.resetProfile(state.profile);
       lighting.clearAppliedBaseline();
       syncAll();
@@ -219,11 +221,11 @@ ui.profiles = createProfilesUi({
       result.data?.version !== 1 ||
       !result.data?.profile
     ) {
-      throw new Error("This is not a supported Zenblade profile");
+      throw new Error("This file is not a Zenblade profile");
     }
     // Replace only after the file is confirmed, and only while holding the
     // device gate so a concurrent apply cannot interleave with import writes.
-    const applied = await gate.run("Profile import", async () => {
+    const applied = await gate.run(async () => {
       const targetIsActive = state.profile === targetProfile;
       const imported = model.replaceProfile(targetProfile, result.data.profile);
       syncAll();
@@ -236,12 +238,7 @@ ui.profiles = createProfilesUi({
       applied.localOnly ||
       profileApplyComplete(applied)
     ) {
-      toast(
-        applied.localOnly
-          ? `${model.labelFor(targetProfile)} imported locally`
-          : `${model.labelFor(targetProfile)} imported and applied`,
-        "ok",
-      );
+      toast(`${model.labelFor(targetProfile)} imported`, "ok");
     }
   },
   onError: (error) => toast(error?.message || String(error), "error"),
@@ -272,7 +269,7 @@ async function connect(
   existing,
   { quiet = false, restoreLocal = false, silent = false } = {},
 ) {
-  return gate.run("Connection", async () => {
+  return gate.run(async () => {
     const info = await kb.connect(existing);
     setConnected(true, info);
     // quiet: suppress automatic startup Connected/Synced success toasts.
@@ -283,7 +280,7 @@ async function connect(
     }
     return refresh({ restoreFeel: true, quiet });
   }).catch((error) => {
-    if (error.message?.includes("waiting for the current device operation")) {
+    if (error.busy) {
       return;
     }
     setConnected(false, null);

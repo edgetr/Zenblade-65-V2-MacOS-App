@@ -1,4 +1,4 @@
-import { ROWS, keyName } from "./layout.js";
+import { ROWS, keyGridColumn, keyName } from "./layout.js";
 
 // A compact keyboard drawing for choosing one physical key. Uses the same
 // key markup as the main board so it shares its styles and scaling.
@@ -12,7 +12,7 @@ export function createKeyPicker(root, { onPick, describe } = {}) {
       const key = document.createElement("button");
       key.type = "button";
       key.className = "key";
-      key.style.setProperty("--w", item.w);
+      key.style.gridColumn = keyGridColumn(item.w);
       key.textContent = item.label;
       key.dataset.code = item.code;
       key.tabIndex = rowIndex === 0 && col === 0 ? 0 : -1;

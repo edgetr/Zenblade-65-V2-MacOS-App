@@ -20,7 +20,6 @@
   min-height: 0;
   min-width: 0;
   padding: 0 12px 12px;
-  border-right: 1px solid var(--line);
   background: var(--bg-side);
 }
 
@@ -73,10 +72,6 @@
   color: var(--fg);
 }
 
-.nav__btn.is-active .nav__icon {
-  color: var(--accent-hot);
-}
-
 .nav__btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
@@ -91,24 +86,12 @@
   padding: 12px;
   border-radius: var(--radius-sm);
   background: var(--accent-dim);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.45);
 }
 
 .update-card__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.update-card__text strong {
   color: var(--fg);
   font-size: var(--text-xs);
   font-weight: 600;
-}
-
-.update-card__text span {
-  color: var(--fg-dim);
-  font-size: var(--text-micro);
 }
 
 /* Connected keyboard, at the foot of the sidebar. */
@@ -119,7 +102,6 @@
   padding: 10px 10px 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-2);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 /* One geometry for every connection state: the offline label and the two-line
@@ -156,7 +138,6 @@
 .device[data-connected] .device__dot {
   background: var(--led);
   opacity: 1;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--led) 25%, transparent);
 }
 
 .device__offline {
@@ -205,12 +186,6 @@
 .device[data-connected] .device-discovery,
 .device-discovery[hidden] {
   display: none;
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--fg-mute);
 }
 
 /* ---------- Content ---------- */
@@ -278,7 +253,6 @@
   height: var(--toolbar);
   margin: 0 calc(-1 * var(--page-x)) 20px;
   padding: 0 var(--page-x);
-  border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-0) 88%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -301,21 +275,25 @@
   min-width: 0;
 }
 
-/* Fit the longest label each button swaps to ("Apply key", "Clear overrides
-   (68)"), so a label change never moves the controls beside it or shrinks the
-   button out from under a confirming second click. */
-#btnApplyKey {
-  min-width: 6.8em;
+/* Fit the longest label each button swaps to, so a label change never moves
+   the controls beside it or shrinks the button under a confirming click. */
+#btnApplyKey,
+#btnResetKey {
+  min-width: 7.4em;
 }
 
-#btnClearOverrides {
-  min-width: 11.6em;
+#btnClearOverrides,
+#btnResetProfile {
+  min-width: 9.2em;
 }
 
-.panel__hint {
-  margin: 0 0 12px;
-  color: var(--fg-mute);
-  font-size: var(--text-xs);
+#btnCopyProfile {
+  min-width: 10.4em;
+}
+
+#btnLoadAdvanced,
+#btnLoadMacros {
+  min-width: 10em;
 }
 
 /* ---------- Cards ---------- */
@@ -325,25 +303,35 @@
   padding: 20px;
   border-radius: var(--radius);
   background: var(--bg-1);
-  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.note {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.note.is-error {
+  color: var(--danger);
 }
 
 .card__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 0 12px;
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--text);
   font-weight: 600;
-}
-
-.card__sub {
-  margin-top: 4px;
-  color: var(--fg-mute);
-  font-size: var(--text-xs);
-  line-height: 1.45;
 }
 
 .card-toolbar {
@@ -354,7 +342,8 @@
   margin-bottom: 16px;
 }
 
-.card-toolbar .card__title {
+.card-toolbar .card__title,
+.switch .card__title {
   margin: 0;
 }
 
@@ -420,7 +409,8 @@
   margin-bottom: 0;
 }
 
-.card:has(> .disclose:not([open])) {
+.card:has(> .disclose:not([open])),
+.card:has(> .switch--row) {
   padding-block: 16px;
 }
 
@@ -441,9 +431,6 @@
   font: 500 var(--text) var(--font-body);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition:
     background-color 0.12s var(--ease),
     color 0.12s var(--ease),
@@ -471,18 +458,9 @@
   font-size: var(--text-xs);
 }
 
-.btn--ghost {
-  background: transparent;
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.07);
-}
-
 .btn--primary {
   background: var(--accent-fill);
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -493,12 +471,17 @@
   opacity: 1;
   background: rgba(255, 255, 255, 0.07);
   color: rgba(255, 255, 255, 0.3);
-  box-shadow: none;
 }
 
 .btn--icon {
   width: var(--control);
   padding: 0;
+  background: transparent;
+  color: var(--fg-dim);
+}
+
+.btn--icon:hover:not(:disabled) {
+  color: var(--fg);
 }
 
 .btn--icon.btn--sm {
@@ -533,7 +516,6 @@
   padding: 2px;
   border-radius: var(--radius-sm);
   background: var(--bg-2);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .segmented > button {
@@ -564,7 +546,6 @@
 .segmented > button[aria-pressed="true"] {
   background: var(--bg-4);
   color: var(--fg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--line);
 }
 
 /* ---------- Form controls ---------- */
@@ -584,10 +565,6 @@
   display: none;
 }
 
-.field--solo {
-  margin: 0;
-}
-
 .field label,
 .field > span {
   display: flex;
@@ -602,8 +579,6 @@
 .field > span output {
   margin-left: auto;
   color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
 }
 
 .select-field,
@@ -616,15 +591,6 @@
   color: var(--fg-dim);
   font-size: var(--text-xs);
   font-weight: 500;
-}
-
-.range-scale {
-  display: flex;
-  justify-content: space-between;
-  margin-top: -4px;
-  color: var(--fg-mute);
-  font-family: var(--font-mono);
-  font-size: 10px;
 }
 
 input[type="range"] {
@@ -693,12 +659,11 @@ input[type="color"]::-webkit-color-swatch {
   padding: 0 10px;
   border: 0;
   border-radius: var(--radius-xs);
-  background: var(--bg-2);
+  background: var(--bg-0);
   color: var(--fg);
   font: 400 var(--text) var(--font-body);
   user-select: text;
   outline: none;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
   transition: box-shadow 0.12s var(--ease);
 }
 
@@ -735,9 +700,6 @@ input[type="color"]::-webkit-color-swatch {
   color: var(--fg);
   font: 400 var(--text) var(--font-body);
   cursor: pointer;
-  box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .select-input:hover:not(:disabled) {
@@ -758,11 +720,6 @@ input[type="color"]::-webkit-color-swatch {
   font-size: var(--text);
   font-weight: 400;
   cursor: pointer;
-}
-
-.switch--compact {
-  font-size: var(--text-xs);
-  color: var(--fg-dim);
 }
 
 .switch input {
@@ -804,25 +761,13 @@ input[type="color"]::-webkit-color-swatch {
   cursor: default;
 }
 
-/* A settings row: title and description on the left, switch on the right. */
+/* A settings row: title on the left, switch on the right. */
 .switch--row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  min-height: 44px;
-}
-
-.switch__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.switch__text small {
-  color: var(--fg-mute);
-  font-size: var(--text-xs);
 }
 
 /* ---------- Feedback ---------- */
@@ -837,7 +782,7 @@ input[type="color"]::-webkit-color-swatch {
   padding: 10px 14px;
   border-radius: 10px;
   background: #2c2c30;
-  box-shadow: inset 0 0 0 1px var(--line-strong), 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   font-size: var(--text);
   font-weight: 500;
   transform: translateY(8px);
@@ -899,47 +844,24 @@ input[type="range"]:focus-visible,
   outline: none;
 }
 
-.advanced-note:empty,
-.system-empty:empty,
-.automation-empty:empty {
-  display: none;
-}
-
 /* ---------- Keyboard panel ---------- */
 
-.key-editor {
+.board-hint {
   margin-top: 16px;
-}
-
-/* Nothing selected: a centred inspector placeholder fills the space. */
-.key-editor:has(> .key-editor__empty:not([hidden])) {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 120px;
+  color: var(--fg-dim);
   text-align: center;
 }
 
-.key-editor__empty .card__sub {
-  max-width: 420px;
-  margin-inline: auto;
-}
-
-.key-summary {
-  width: min(560px, 100%);
-  margin: 28px auto 0;
-}
-
-.key-summary .typing-stat,
-.key-summary .typing-stat:first-child {
-  padding: 0 16px;
-}
-
-.key-editor__body {
+.key-editor {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
   gap: 16px 32px;
+  margin-top: 16px;
+}
+
+.board-hint[hidden],
+.key-editor[hidden] {
+  display: none;
 }
 
 .key-editor__head {
@@ -988,38 +910,18 @@ input[type="range"]:focus-visible,
   gap: 12px;
 }
 
-.key-editor__empty .card__title {
-  justify-content: center;
-  margin-bottom: 4px;
-}
-
-.key-editor__empty[hidden],
-.key-editor__body[hidden] {
-  display: none;
-}
-
-
 /* ---------- Feel panel ---------- */
 
 .feel-card {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  padding: 0;
-}
-
-.feel-card__travel,
-.feel-card__trigger {
-  padding: 20px;
+  gap: 20px 48px;
 }
 
 .feel-card__trigger {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--line);
-}
-
-.feel-card__trigger .switch--row + .switch--row {
-  border-top: 1px solid var(--line);
+  gap: 12px;
 }
 
 .feel-card__travel .field {
@@ -1031,17 +933,13 @@ input[type="range"]:focus-visible,
 }
 
 .typing-test {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   margin-top: 16px;
 }
 
 .typing-test__area {
   display: block;
   width: 100%;
-  flex: 1;
-  min-height: 112px;
+  height: 160px;
   resize: none;
   padding: 12px 14px;
   border: 0;
@@ -1051,7 +949,6 @@ input[type="range"]:focus-visible,
   font: 400 14px/1.5 var(--font-body);
   outline: none;
   user-select: text;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .typing-test__area:focus {
@@ -1063,32 +960,25 @@ input[type="range"]:focus-visible,
 }
 
 .typing-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
   margin: 16px 0 0;
 }
 
+/* Wide enough for a three-digit reading, so typing never moves the next one. */
 .typing-stat {
-  padding: 0 16px;
-  border-left: 1px solid var(--line);
-}
-
-.typing-stat:first-child {
-  padding-left: 0;
-  border-left: 0;
+  display: flex;
+  gap: 8px;
 }
 
 .typing-stat dt {
-  color: var(--fg-mute);
-  font-size: var(--text-xs);
+  color: var(--fg-dim);
 }
 
 .typing-stat dd {
-  margin: 4px 0 0;
-  color: var(--fg);
-  font-size: 22px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  margin: 0;
 }
 
 .typing-stat.is-warning dd {
@@ -1098,13 +988,18 @@ input[type="range"]:focus-visible,
 /* ---------- Narrow windows ---------- */
 
 @media (max-width: 1080px) {
-  .key-editor__body,
   .feel-card {
     grid-template-columns: 1fr;
   }
-  .feel-card__trigger {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  .key-editor {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .key-editor__travel,
+  .key-editor__rt {
+    grid-column: 1 / -1;
+  }
+  .key-editor__rt {
+    gap: 24px;
   }
 }
 

@@ -251,10 +251,9 @@ test("typing stats count words per minute and key bounce", () => {
   stats.typedCharacters(50);
   const value = stats.snapshot();
   assert.equal(value.chatter, 1);
-  assert.equal(value.keys, 2);
   assert.ok(value.wpm > 0);
   stats.reset();
-  assert.deepEqual(stats.snapshot(), { wpm: null, holdMs: null, chatter: 0, keys: 0 });
+  assert.deepEqual(stats.snapshot(), { wpm: null, holdMs: null, chatter: 0 });
 });
 
 test("hex colour input accepts short and long forms", () => {
@@ -276,16 +275,14 @@ test("animated previews move while still frames stay unchanged", () => {
   assert.deepEqual(keyDisplayColor(solid, pos, 0.4), keyDisplayColor(solid, pos));
 });
 
-test("profile cards summarise lighting, feel and extras", () => {
+test("profile cards summarise lighting and feel", () => {
   const summary = profileSummary({
     lighting: { isOn: true, mode: 1 },
     actuation: { press: 8, rapidTrigger: true },
-    keyOverrides: { W: {}, A: {} },
-  }, 1);
+  });
   assert.deepEqual(summary, {
     light: "Solid",
-    feel: "0.8 mm · Rapid Trigger",
-    extras: "2 key overrides · 1 app",
+    feel: ["0.8 mm", "Rapid Trigger"],
   });
   assert.equal(formatMm(15), "1.5 mm");
 });

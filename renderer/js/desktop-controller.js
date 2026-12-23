@@ -94,10 +94,7 @@ export function createDesktopController({
     } catch (error) {
       // Busy-gate rejections are expected under load; suppress their toast by
       // re-queuing without surfacing a second user-facing failure.
-      const busy = /waiting for the current device operation/i.test(
-        error?.message || "",
-      );
-      if (busy) {
+      if (error?.busy) {
         if (pendingProfile == null) pendingProfile = target;
         retryTimer = setTimeout(drainProfileRequest, 300);
         return;
@@ -156,13 +153,13 @@ export function createDesktopController({
     sync();
     report();
     if (!kb.connected) {
-      toast(`Lights ${state.lighting.isOn ? "enabled" : "disabled"} locally`, "ok");
+      toast(`Lighting ${state.lighting.isOn ? "on" : "off"}`, "ok");
       return;
     }
     try {
-      await gate.run("Lighting toggle", () => kb.writeLighting(state.lighting));
+      await gate.run(() => kb.writeLighting(state.lighting));
       lighting.markApplied();
-      toast(`Lights ${state.lighting.isOn ? "on" : "off"}`, "ok");
+      toast(`Lighting ${state.lighting.isOn ? "on" : "off"}`, "ok");
     } catch {
       // The operation gate or device layer already provides actionable state.
     }
@@ -191,11 +188,11 @@ export function createDesktopController({
     sync();
     automationChanged();
     if (shouldEnable && !state.automation.enabled) {
-      toast("Add an app rule or fallback first.", "error");
+      toast("Add an app or choose a profile for other apps first.", "error");
       return;
     }
     toast(
-      `Automatic switching ${state.automation.enabled ? "enabled" : "paused"}`,
+      `Automatic profiles ${state.automation.enabled ? "on" : "off"}`,
       "ok",
     );
   });

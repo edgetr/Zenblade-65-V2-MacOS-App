@@ -30,7 +30,7 @@
       "app"
     ],
     "category": "Utility",
-    "copyright": "Your personal Zenblade 65 V2 companion",
+    "copyright": "© 2026, MIT License",
     "shortDescription": "Mac app for the Pwnage Zenblade 65 V2 keyboard",
     "icon": [
       "../build/icon.icns",

@@ -14,7 +14,7 @@ export function installUpdateNotice({ toast } = {}) {
   const show = (info) => {
     card.hidden = !info?.version;
     if (card.hidden) return;
-    $("updateVersion").textContent = `Zenblade ${info.version}`;
+    $("updateVersion").textContent = `Version ${info.version} is available`;
     card.title = info.notes || "";
   };
 

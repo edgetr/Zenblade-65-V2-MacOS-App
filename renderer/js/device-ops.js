@@ -4,11 +4,10 @@ export class DeviceOperationGate {
     this.onStateChange = onStateChange;
     this.running = false;
   }
-  async run(label, task) {
+  async run(task) {
     if (this.running) {
-      const error = new Error(
-        `${label} is waiting for the current device operation`,
-      );
+      const error = new Error("The keyboard is busy. Try again in a moment.");
+      error.busy = true;
       this.toast?.(error.message, "error");
       throw error;
     }

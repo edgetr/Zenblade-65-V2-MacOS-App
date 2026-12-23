@@ -385,7 +385,7 @@ fn open_device(app: &AppHandle, id: String, on_report: Channel<InputReport>) -> 
         .enumerate()
         .into_iter()
         .find(|d| d.id == id)
-        .ok_or_else(|| "Device is not available".to_string())?;
+        .ok_or_else(|| "The keyboard is not connected".to_string())?;
     let path = CString::new(id.clone()).map_err(|_| "Invalid device path".to_string())?;
     let device = {
         let api = state.api.lock().unwrap_or_else(|e| e.into_inner());
@@ -455,15 +455,15 @@ pub async fn hid_send(
         .unwrap_or_else(|e| e.into_inner())
         .get(&id)
         .map(|d| d.commands.clone())
-        .ok_or_else(|| "Device is not open".to_string())?;
+        .ok_or_else(|| "The keyboard is not connected".to_string())?;
     let mut wire = Vec::with_capacity(data.len() + 1);
     wire.push(report_id);
     wire.extend_from_slice(&data);
     let (reply, result) = oneshot::channel();
     commands
         .send(Command::Write(wire, reply))
-        .map_err(|_| "Device is not open".to_string())?;
-    result.await.map_err(|_| "Device is not open".to_string())?
+        .map_err(|_| "The keyboard is not connected".to_string())?;
+    result.await.map_err(|_| "The keyboard is not connected".to_string())?
 }
 
 #[cfg(test)]

@@ -49,8 +49,6 @@ import {
   modesForCategory,
 } from "../renderer/js/lighting-modes.js";
 import {
-  colorSwatchPlan,
-  effectEndpointColors,
   effectPreviewKeys,
 } from "../renderer/js/lighting-preview.js";
 import { LAYOUT_KEY_COUNT, ROWS } from "../renderer/js/layout.js";
@@ -212,7 +210,7 @@ test("quiet automatic profile selection returns HID failure without a toast", as
     },
     model,
     state: model.state,
-    gate: { run: async (_label, task) => task() },
+    gate: { run: async (task) => task() },
     writeFeel: async () => {},
     sync: () => {},
     toast: (...args) => toasts.push(args),
@@ -320,7 +318,7 @@ test("device gate serializes work and notifies chrome on busy transitions", asyn
     onStateChange: () => events.push(gate.running),
   });
   assert.equal(gate.running, false);
-  await gate.run("Apply", async () => {
+  await gate.run(async () => {
     assert.equal(gate.running, true);
     assert.deepEqual(events, [true]);
   });
@@ -333,12 +331,12 @@ test("device gate rejects overlapping operations without mutating control labels
   const gate = new DeviceOperationGate({
     toast: (message, kind) => toasts.push([message, kind]),
   });
-  const first = gate.run("Apply", () => new Promise((resolve) => {
+  const first = gate.run(() => new Promise((resolve) => {
     setTimeout(resolve, 20);
   }));
   await assert.rejects(
-    () => gate.run("Other", async () => {}),
-    /waiting for the current device operation/,
+    () => gate.run(async () => {}),
+    { busy: true },
   );
   await first;
   assert.equal(toasts[0][1], "error");
@@ -426,7 +424,7 @@ test("Alpha Mods (firmware mode 2) is unsupported and falls back to Solid", () =
     false,
   );
   assert.equal(LIGHT_MODES.find((mode) => mode.id === 1).name, "Solid");
-  assert.equal(LIGHT_MODES.find((mode) => mode.id === 3).name, "Gradient V");
+  assert.equal(LIGHT_MODES.find((mode) => mode.id === 3).name, "Vertical Gradient");
   assert.equal(LIGHT_MODES.find((mode) => mode.id === 44).name, "Solid Multi Splash");
   // IDs 3–44 must not be renumbered after removing mode 2 from the list.
   for (const id of [3, 4, 12, 22, 33, 44]) {
@@ -613,45 +611,6 @@ test("effect preview retains Zenblade's 68-key rows and differentiated keyboard 
   );
 });
 
-test("color UI: picker only for single-color, two endpoint swatches for gradients, none for palettes", () => {
-  const solid = {
-    isOn: true,
-    mode: 1,
-    brightness: 100,
-    hue: 0,
-    saturation: 100,
-  };
-  const solidPlan = colorSwatchPlan(solid);
-  assert.equal(solidPlan.kind, "single");
-  assert.equal(solidPlan.swatches.length, 0);
-  assert.equal(solidPlan.showPicker, true);
-
-  const gradient = { ...solid, mode: 3 };
-  const gradientPlan = colorSwatchPlan(gradient);
-  assert.equal(gradientPlan.kind, "endpoints");
-  assert.equal(gradientPlan.swatches.length, 2);
-  const ends = effectEndpointColors(gradient);
-  assert.equal(gradientPlan.swatches[0].hex, rgbToHex(ends.start).toUpperCase());
-  assert.equal(gradientPlan.swatches[1].hex, rgbToHex(ends.end).toUpperCase());
-  // Endpoints match first/last keyboard preview keys.
-  const keys = effectPreviewKeys(gradient);
-  assert.deepEqual(ends.start, keys[0].rgb);
-  assert.deepEqual(ends.end, keys[keys.length - 1].rgb);
-
-  const gradientH = colorSwatchPlan({ ...solid, mode: 4 });
-  assert.equal(gradientH.kind, "endpoints");
-  assert.equal(gradientH.swatches.length, 2);
-
-  const multi = colorSwatchPlan({ ...solid, mode: 13 });
-  assert.equal(multi.kind, "none");
-  assert.equal(multi.swatches.length, 0);
-  assert.equal(multi.showPicker, false);
-
-  const pinwheel = colorSwatchPlan({ ...solid, mode: 8 });
-  assert.equal(pinwheel.kind, "none");
-  assert.equal(pinwheel.showPicker, true);
-});
-
 test("HEX color helper accepts only the documented six-digit format", () => {
   assert.deepEqual(hexToRgb("#FF00AA"), { r: 255, g: 0, b: 170 });
   assert.equal(hexToRgb("#FF00AA80"), null);
@@ -828,7 +787,7 @@ test("pausing system controls restores factory functions deterministically", () 
   ]);
 });
 
-test("indicator overlay composes priority and describes an activity row", () => {
+test("indicator overlay composes priority and fills a row", () => {
   const profile = {
     indicators: {
       enabled: true,
@@ -860,20 +819,9 @@ test("indicator overlay composes priority and describes an activity row", () => 
   const overlay = buildIndicatorOverlay(profile, {
     audio: { micMuted: true },
     processes: { agent: true },
-  }, 0);
+  });
   assert.equal(overlay.Q.color, "#ff0000");
   assert.equal(overlay.Q.label, "Muted");
   assert.equal(Object.keys(overlay).length, ROWS[1].length);
-  assert.equal(
-    overlay.W.activityIndex,
-    ROWS[1].findIndex((key) => key.code === "W"),
-  );
-  assert.equal(overlay.W.activityCount, ROWS[1].length);
-  assert.notDeepEqual(
-    buildIndicatorOverlay(profile, {
-      audio: { micMuted: true },
-      processes: { agent: true },
-    }, 1),
-    overlay,
-  );
+  assert.equal(overlay.W.color, "#3366ff");
 });

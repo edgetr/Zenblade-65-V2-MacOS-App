@@ -28,7 +28,7 @@ pub fn install_app_menu(app: &AppHandle) -> tauri::Result<()> {
     let about = AboutMetadataBuilder::new()
         .name(Some("Zenblade"))
         .version(Some(app.package_info().version.to_string()))
-        .copyright(Some("Your personal Zenblade 65 V2 companion"))
+        .copyright(app.config().bundle.copyright.clone())
         .build();
     let app_menu = SubmenuBuilder::new(app, "Zenblade")
         .item(&PredefinedMenuItem::about(app, Some("About Zenblade"), Some(about))?)
@@ -177,7 +177,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, String)> {
     }
     let menu = builder
         .separator()
-        .item(&CheckMenuItemBuilder::with_id("tray-lights", "Lights").checked(state.lighting_on).build(app)?)
+        .item(&CheckMenuItemBuilder::with_id("tray-lights", "Lighting").checked(state.lighting_on).build(app)?)
         .item(
             &CheckMenuItemBuilder::with_id("tray-automation", "Automatic profiles")
                 .checked(state.automation_enabled)
@@ -186,7 +186,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, String)> {
         .separator()
         .item(&MenuItemBuilder::with_id("tray-mic", "Mute or Unmute Microphone").build(app)?)
         .item(
-            &MenuItemBuilder::with_id("tray-meeting", "Start Meeting Setup")
+            &MenuItemBuilder::with_id("tray-meeting", "Apply Meeting Setup")
                 .enabled(state.meeting.is_some())
                 .build(app)?,
         )
@@ -204,9 +204,9 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, String)> {
         .build()?;
     let tooltip = if state.connected {
         let name = state.profile_names.get(state.profile).cloned().unwrap_or_default();
-        format!("Zenblade · {name}")
+        format!("Zenblade: {name}")
     } else {
-        "Zenblade · Not connected".to_string()
+        "Zenblade: keyboard not connected".to_string()
     };
     Ok((menu, tooltip))
 }

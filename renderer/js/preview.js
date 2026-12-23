@@ -1,4 +1,4 @@
-import { hsvToRgb, rgbToHsv } from "./color.js";
+import { hsvToRgb } from "./color.js";
 import { lightingWirePreview } from "./protocol.js";
 
 const OFF = { r: 42, g: 40, b: 52 };
@@ -199,16 +199,6 @@ export function keyDisplayColor(lighting, pos, phase = null) {
   if (ctx.t != null && HUE_CYCLE_KINDS.has(r.kind)) ctx.h += ctx.t * 360;
   if (r.minS != null) ctx.s = Math.max(ctx.s, r.minS);
   return hsvToRgb(ctx.h, ctx.s, ctx.v);
-}
-
-export function keyOverrideDisplayColor(lighting, pos) {
-  const base = keyDisplayColor(lighting, pos);
-  const hsv = rgbToHsv(base.r, base.g, base.b);
-  return hsvToRgb(
-    hsv.h + 168,
-    Math.max(55, hsv.s + 10),
-    Math.max(72, hsv.v + 8),
-  );
 }
 
 // Base colour after wire quantization — used for solid single-color swatches

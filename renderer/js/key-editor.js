@@ -8,6 +8,13 @@ export const KEY_GROUPS = Object.freeze({
   modifiers: ["LSFT", "RSFT", "LCTL", "LALT", "LGUI", "RALT", "RGUI"],
 });
 
+// Starting points for the whole keyboard, offered on the Feel page.
+const FEEL_PRESETS = Object.freeze({
+  gaming: { press: 8, release: 8, rapidTrigger: true },
+  balanced: { press: 15, release: 15, rapidTrigger: true },
+  typing: { press: 22, release: 20, rapidTrigger: false, continuousRapidTrigger: false },
+});
+
 const TRI_STATE = { "": undefined, on: true, off: false };
 const triStateValue = (value) =>
   value === true ? "on" : value === false ? "off" : "";
@@ -58,10 +65,10 @@ export function createKeyEditor({
     });
     $("keyRT").value = triStateValue(ov.rapidTrigger);
     $("keyCRT").value = triStateValue(ov.continuousRapidTrigger);
-    $("keyRT").options[0].textContent = `Use Feel (${
+    $("keyRT").options[0].textContent = `Same as Feel (${
       state.actuation.rapidTrigger ? "on" : "off"
     })`;
-    $("keyCRT").options[0].textContent = `Use Feel (${
+    $("keyCRT").options[0].textContent = `Same as Feel (${
       state.actuation.continuousRapidTrigger ? "on" : "off"
     })`;
     syncContinuousAvailability();
@@ -70,6 +77,19 @@ export function createKeyEditor({
   function syncContinuousAvailability() {
     const rapid = TRI_STATE[$("keyRT").value] ?? state.actuation.rapidTrigger;
     $("keyCRT").disabled = !rapid;
+  }
+
+  function syncGroups() {
+    const codes = selection();
+    document.querySelectorAll("[data-key-group]").forEach((button) => {
+      const group = KEY_GROUPS[button.dataset.keyGroup];
+      button.setAttribute(
+        "aria-pressed",
+        String(
+          codes.length === group.length && group.every((code) => codes.includes(code)),
+        ),
+      );
+    });
   }
 
   // extend: Shift- or Command-click adds or removes a key from the selection.
@@ -98,18 +118,18 @@ export function createKeyEditor({
     state.selectedKey = primary;
     $("keyEditor").hidden = false;
     $("keyEditorEmpty").hidden = true;
-    $("keyEditorBody").hidden = false;
     render();
+    syncGroups();
     paint();
     onChange?.();
   }
 
   function clear() {
-    $("keyEditor").hidden = false;
     state.selectedKey = null;
     state.selectedKeys = [];
+    $("keyEditor").hidden = true;
     $("keyEditorEmpty").hidden = false;
-    $("keyEditorBody").hidden = true;
+    syncGroups();
     paint();
     onChange?.();
   }
@@ -147,11 +167,11 @@ export function createKeyEditor({
     try {
       await onApply();
       toast(
-        connected?.() ? `${label} applied` : `${label} saved locally`,
+        connected?.() ? `${label} applied` : `${label} saved on this Mac`,
         "ok",
       );
     } catch (error) {
-      toast(`Saved locally — ${error.message}`, "error");
+      toast(`Saved on this Mac only. ${error.message}`, "error");
     }
   });
 
@@ -166,11 +186,11 @@ export function createKeyEditor({
     try {
       await onApply();
       toast(
-        connected?.() ? `${label} reset on keyboard` : `${label} reset saved locally`,
+        connected?.() ? `${label} reset` : `${label} reset on this Mac`,
         "ok",
       );
     } catch (error) {
-      toast(`Reset saved locally — ${error.message}`, "error");
+      toast(`Reset on this Mac only. ${error.message}`, "error");
     }
   });
 
@@ -187,7 +207,7 @@ export function createKeyEditor({
     const codes = Object.keys(state.keyOverrides);
     if (!codes.length) return;
     if (!clearArmed) {
-      $("btnClearOverrides").textContent = `Clear ${codes.length}?`;
+      $("btnClearOverrides").textContent = `Reset ${codes.length} key${codes.length === 1 ? "" : "s"}?`;
       clearArmed = setTimeout(() => {
         clearArmed = 0;
         syncOverrideTools();
@@ -202,21 +222,15 @@ export function createKeyEditor({
     syncOverrideTools();
     try {
       await onApply();
-      toast(`Cleared ${codes.length} key override${codes.length === 1 ? "" : "s"}`, "ok");
+      toast(`${codes.length} key${codes.length === 1 ? "" : "s"} reset`, "ok");
     } catch (error) {
-      toast(`Cleared locally — ${error.message}`, "error");
+      toast(`Reset on this Mac only. ${error.message}`, "error");
     }
   });
 
   function syncOverrideTools() {
-    const count = Object.keys(state.keyOverrides).length;
-    $("btnClearOverrides").disabled = count === 0;
-    if (!clearArmed) {
-      $("btnClearOverrides").textContent = count
-        ? `Clear overrides (${count})`
-        : "No overrides";
-    }
-    syncSummary();
+    $("btnClearOverrides").hidden = !Object.keys(state.keyOverrides).length;
+    if (!clearArmed) $("btnClearOverrides").textContent = "Reset all keys";
   }
 
   [["actPress", "outPress", "press"], ["actRelease", "outRelease", "release"]]
@@ -225,6 +239,7 @@ export function createKeyEditor({
         setActuation({ [key]: +e.target.value });
         $(out).textContent = formatMm(e.target.value);
         setRangeProgress(e.target);
+        syncPresets();
         if (state.selectedKey && !state.keyOverrides[state.selectedKey]) {
           render();
         }
@@ -245,32 +260,21 @@ export function createKeyEditor({
 
   document.querySelectorAll("[data-preset]").forEach((b) =>
     b.addEventListener("click", () => {
-      const p = b.dataset.preset;
-      setActuation(
-        p === "gaming"
-          ? { press: 8, release: 8, rapidTrigger: true }
-          : p === "balanced"
-          ? { press: 15, release: 15, rapidTrigger: true }
-          : { press: 22, release: 20, rapidTrigger: false, continuousRapidTrigger: false },
-      );
+      setActuation(FEEL_PRESETS[b.dataset.preset]);
       // Sliders already reflect the preset — skip redundant selection toasts.
       syncFeel();
       onChange?.();
     })
   );
 
-  // Shown while no key is selected: the Feel every other key uses.
-  function syncSummary() {
-    const a = state.actuation;
-    const values = {
-      summaryPress: formatMm(a.press),
-      summaryRelease: formatMm(a.release),
-      summaryRT: a.rapidTrigger ? (a.continuousRapidTrigger ? "Continuous" : "On") : "Off",
-      summaryKeys: String(Object.keys(state.keyOverrides).length),
-    };
-    for (const [id, text] of Object.entries(values)) {
-      if ($(id).textContent !== text) $(id).textContent = text;
-    }
+  function syncPresets() {
+    document.querySelectorAll("[data-preset]").forEach((button) => {
+      const preset = Object.entries(FEEL_PRESETS[button.dataset.preset]);
+      button.setAttribute(
+        "aria-pressed",
+        String(preset.every(([key, value]) => state.actuation[key] === value)),
+      );
+    });
   }
 
   function syncFeel() {
@@ -284,9 +288,10 @@ export function createKeyEditor({
     $("actRT").checked = a.rapidTrigger;
     $("actCRT").checked = a.continuousRapidTrigger;
     $("actCRT").disabled = !a.rapidTrigger;
+    syncPresets();
     syncOverrideTools();
     if (state.selectedKey) render();
   }
 
-  return { open, select, clear, syncFeel, syncOverrideTools, syncSummary };
+  return { open, select, clear, syncFeel, syncOverrideTools };
 }
