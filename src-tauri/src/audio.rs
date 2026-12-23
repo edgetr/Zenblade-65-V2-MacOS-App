@@ -364,24 +364,24 @@ impl AudioBridge {
         }
         set_default_device(uid, HW_DEFAULT_INPUT)
             .then_some(())
-            .ok_or_else(|| "Native operation failed".into())
+            .ok_or_else(|| "macOS did not change the microphone".into())
     }
 
     fn set_output(&self, uid: &str) -> Result<(), String> {
         if uid.is_empty() {
-            return Err("Choose an audio output first".into());
+            return Err("Choose an output first".into());
         }
         let ok = set_default_device(uid, HW_DEFAULT_OUTPUT);
         // Alert sounds follow the main output, matching the old helper.
         let _ = set_default_device(uid, HW_DEFAULT_SYSTEM_OUTPUT);
-        ok.then_some(()).ok_or_else(|| "Native operation failed".into())
+        ok.then_some(()).ok_or_else(|| "macOS did not change the audio output".into())
     }
 
     fn set_mic_muted(&self, muted: bool) -> Result<(), String> {
         let restore = *self.last_input_volume.lock().unwrap_or_else(|e| e.into_inner());
         set_input_muted(muted, restore)
             .then_some(())
-            .ok_or_else(|| "Native operation failed".into())
+            .ok_or_else(|| "macOS did not mute or unmute the microphone".into())
     }
 
     pub fn perform(&self, action: &AudioAction) -> Result<AudioStatus, String> {

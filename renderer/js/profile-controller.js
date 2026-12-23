@@ -25,7 +25,7 @@ export function createProfileController({
       Math.min(PROFILE_COUNT - 1, Number(index) | 0),
     );
     if (target === state.profile) return { ok: true, unchanged: true };
-    return gate.run("Profile switch", async () => {
+    return gate.run(async () => {
       const previous = state.profile;
       model.selectProfile(target);
       sync();
@@ -45,7 +45,7 @@ export function createProfileController({
         sync();
         if (!quiet) {
           toast(
-            `${model.labelFor(target)} could not be selected on the keyboard.`,
+            `${model.labelFor(target)} could not be selected on the keyboard`,
             "error",
           );
         }
@@ -54,7 +54,7 @@ export function createProfileController({
       setSyncIncomplete({ profile: target, result });
       if (!quiet) {
         toast(
-          `${model.labelFor(target)} is partially applied. Re-apply it to recover.`,
+          `${model.labelFor(target)} was only partly applied. Re-apply it on the Profiles page.`,
           "error",
         );
       }
@@ -64,15 +64,15 @@ export function createProfileController({
 
   async function retry() {
     if (!state.syncIncomplete) return;
-    const result = await gate.run("Profile recovery", () =>
+    const result = await gate.run(() =>
       applyProfile(kb, state, writeFeel, writeSystem)
     );
     if (result.lightingOk) onLightingApplied?.(state.lighting);
     if (profileApplyComplete(result)) {
       setSyncIncomplete(null);
-      toast("Profile fully re-applied", "ok");
+      toast(`${model.labelFor(state.profile)} applied`, "ok");
     } else {
-      toast("Still incomplete — reconnect and try again.", "error");
+      toast("The profile was only partly applied. Reconnect the keyboard and try again.", "error");
     }
   }
 
@@ -86,7 +86,7 @@ export function createProfileController({
     } else {
       setSyncIncomplete({ profile: state.profile, result });
       if (!silent) {
-        toast("Profile is only partially applied. Use Re-apply profile.", "error");
+        toast("The profile was only partly applied. Re-apply it on the Profiles page.", "error");
       }
     }
     return result;
@@ -94,14 +94,12 @@ export function createProfileController({
 
   async function applyCurrent(options = {}) {
     if (!kb.connected) return { localOnly: true };
-    return gate.run(
-      "Profile apply",
-      () => applyCurrentWithinGate(options),
+    return gate.run(() => applyCurrentWithinGate(options),
     );
   }
 
   async function refresh({ restoreFeel = false, quiet = false } = {}) {
-    if (!kb.connected) throw new Error("Connect a Zenblade first");
+    if (!kb.connected) throw new Error("Connect the keyboard first");
     const result = {
       profileOk: false,
       lightingOk: false,
@@ -154,16 +152,16 @@ export function createProfileController({
     ) {
       setSyncIncomplete(null);
       // quiet suppresses automatic startup success; user Refresh still toasts.
-      if (!quiet) toast("Synced", "ok");
+      if (!quiet) toast("Settings read from the keyboard", "ok");
     } else if (!result.profileOk) {
       setSyncIncomplete(null);
       toast(
-        "Profile could not be verified. Reconnect, then Refresh before applying changes.",
+        "The current profile could not be read. Reconnect the keyboard, then refresh.",
         "error",
       );
     } else {
       setSyncIncomplete({ profile: state.profile, result });
-      toast("Sync incomplete — use Re-apply profile to recover.", "error");
+      toast("Some settings did not reach the keyboard. Re-apply the profile on the Profiles page.", "error");
     }
     return result;
   }

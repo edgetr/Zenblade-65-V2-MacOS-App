@@ -4,6 +4,17 @@ import { runRecoverySequence } from "./desktop-controller.js";
 import { profileApplyComplete } from "./device-ops.js";
 import { $ } from "./dom.js";
 
+const PANEL_KEY = "zenblade.panel";
+// In sidebar order, which is also the Command-1 to Command-6 order.
+const PANELS = Object.freeze([
+  "keyboard",
+  "lighting",
+  "actuation",
+  "profiles",
+  "advanced",
+  "system",
+]);
+
 export function installBootstrapUi({
   kb,
   model,
@@ -46,13 +57,18 @@ export function installBootstrapUi({
     document.dispatchEvent(new CustomEvent("zen:panel", { detail: panel }));
     const label = document.querySelector(`.nav__btn[data-panel="${panel}"]`)
       ?.textContent.trim() || `${panel[0].toUpperCase()}${panel.slice(1)}`;
-    document.title = `${label} — Zenblade`;
+    document.title = label;
+    try {
+      localStorage.setItem(PANEL_KEY, panel);
+    } catch {
+      // Remembering the page is a convenience.
+    }
   };
 
   $("btnRefresh").addEventListener(
     "click",
     () =>
-      gate.run("Refresh", () => refresh({ restoreFeel: true })).catch(() => {}),
+      gate.run(() => refresh({ restoreFeel: true })).catch(() => {}),
   );
   $("btnChooseKeyboard").addEventListener("click", async () => {
     setDiscoveryVisible(false);
@@ -62,7 +78,7 @@ export function installBootstrapUi({
   $("btnApplyLighting").addEventListener(
     "click",
     () =>
-      gate.run("Lighting apply", async () => {
+      gate.run(async () => {
         await kb.writeLighting(state.lighting);
         model.flush();
         lighting.markApplied();
@@ -72,7 +88,7 @@ export function installBootstrapUi({
   $("btnApplyActuation").addEventListener(
     "click",
     () =>
-      gate.run("Feel apply", async () => {
+      gate.run(async () => {
         await writeFeel();
         model.flush();
         toast("Feel applied", "ok");
@@ -87,14 +103,7 @@ export function installBootstrapUi({
     lighting.visibility();
   });
   const navigate = (panel, { focus = true } = {}) => {
-    if (![
-      "keyboard",
-      "lighting",
-      "actuation",
-      "profiles",
-      "advanced",
-      "system",
-    ].includes(panel)) return;
+    if (!PANELS.includes(panel)) return;
     setActivePanel(panel);
     if (focus) document.querySelector(`[data-panel="${panel}"]`)?.focus();
     board.scheduleScale();
@@ -111,16 +120,7 @@ export function installBootstrapUi({
     if (command && !event.altKey && !event.shiftKey && /^[1-6]$/.test(event.key)) {
       event.preventDefault();
       if (editorOpen()) return;
-      const panel = [
-        "keyboard",
-        "lighting",
-        "actuation",
-        "profiles",
-        "advanced",
-        "system",
-      ][
-        Number(event.key) - 1
-      ];
+      const panel = PANELS[Number(event.key) - 1];
       // WebKit offers Command-key events to the page before the menu bar, and
       // a prevented event never reaches the View menu, so navigate here.
       navigate(panel);
@@ -148,7 +148,7 @@ export function installBootstrapUi({
       setConnected(false, null);
       setDiscoveryVisible(true);
     }
-    if (type === "error") toast(detail || "Device error", "error");
+    if (type === "error") toast(detail || "The keyboard reported an error", "error");
   });
   addEventListener("beforeunload", () => model.flush());
   document.addEventListener("visibilitychange", () => {
@@ -184,7 +184,7 @@ export function installBootstrapUi({
           const result = await applyCurrent({ quiet: true, silent: true });
           if (!profileApplied(result)) throw new Error("Profile restore failed");
           setDiscoveryVisible(false);
-          if (!quiet) toast("Reconnected and restored", "ok");
+          if (!quiet) toast("Keyboard reconnected", "ok");
           return true;
         } catch {
           try {
@@ -205,7 +205,7 @@ export function installBootstrapUi({
       }
       if (!known) {
         setDiscoveryVisible(true);
-        if (!quiet) toast("Keyboard is unavailable", "error");
+        if (!quiet) toast("The keyboard is not connected", "error");
         return false;
       }
       const result = await connect(known, {
@@ -218,8 +218,8 @@ export function installBootstrapUi({
       if (!quiet) {
         toast(
           recovered
-            ? "Reconnected and restored"
-            : "Reconnected, but the profile could not be fully restored",
+            ? "Keyboard reconnected"
+            : "Keyboard reconnected, but the profile was only partly applied",
           recovered ? "ok" : "error",
         );
       }
@@ -245,8 +245,8 @@ export function installBootstrapUi({
       .then((recovered) =>
         toast(
           recovered
-            ? "Reconnected and restored"
-            : "Keyboard is unavailable or could not be fully restored",
+            ? "Keyboard reconnected"
+            : "The keyboard could not be reconnected",
           recovered ? "ok" : "error",
         )
       )
@@ -282,13 +282,19 @@ export function installBootstrapUi({
     };
   }
 
-  setActivePanel(
-    document.querySelector(".nav__btn.is-active")?.dataset.panel || "keyboard",
-  );
+  // Reopen on the page that was last shown.
+  let lastPanel = null;
+  try {
+    lastPanel = localStorage.getItem(PANEL_KEY);
+  } catch {
+    // Storage may be unavailable.
+  }
+  setActivePanel(PANELS.includes(lastPanel) ? lastPanel : PANELS[0]);
+  board.paint();
   syncChrome?.();
 
   (async () => {
-    if (!navigator.hid) return toast("WebHID unavailable", "error");
+    if (!navigator.hid) return toast("Keyboard access is unavailable", "error");
     const known = pickZenbladeDevice(await navigator.hid.getDevices());
     // Startup auto-connect: keep connection stats accurate, but suppress the
     // Connected/Synced success toasts. User-initiated Choose/Refresh still toast.

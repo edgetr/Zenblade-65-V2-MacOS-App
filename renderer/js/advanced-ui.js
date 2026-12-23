@@ -17,7 +17,7 @@ import {
 } from "./protocol.js";
 import { createMacroRecorder } from "./macro-recorder.js";
 import { createKeyPicker } from "./key-picker.js";
-import { $ } from "./dom.js";
+import { $, removeButton } from "./dom.js";
 
 const option = (value, label) => {
   const node = document.createElement("option");
@@ -44,19 +44,13 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
   const selectedMacro = () => Number($("macroSlot").value);
   const selectedSocdSlot = () => Number($("socdSlot").value);
 
-  function setStatus(message, kind = "") {
-    const node = $("advancedStatus");
-    node.textContent = message;
-    node.title = message;
-    node.className = `advanced-status${kind ? ` is-${kind}` : ""}`;
-  }
-
   function populate() {
     LAYER_NAMES.forEach((label, index) =>
       $("remapLayer").append(option(index, label))
     );
     PHYSICAL_KEYS.forEach((key) => {
-      $("remapKey").append(option(key.index, key.label));
+      // The keyboard does not allow Escape to be remapped.
+      if (key.code !== "ESC") $("remapKey").append(option(key.index, key.label));
       $("socdKey1").append(option(key.index, key.label));
       $("socdKey2").append(option(key.index, key.label));
     });
@@ -85,11 +79,12 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
   const remapPicker = createKeyPicker($("remapBoard"), {
     onPick: (code) => {
       const physical = physicalByCode.get(code);
-      if (!physical) return;
+      if (!physical || code === "ESC") return;
       $("remapKey").value = String(physical.index);
       syncRemap();
     },
     describe: (code) => {
+      if (code === "ESC") return "Escape cannot be remapped";
       const physical = physicalByCode.get(code);
       const value = keymaps?.[selectedLayer()]?.[physical?.index];
       return value == null ? physical?.label || code : `${physical.label} → ${describeHid(value)}`;
@@ -107,9 +102,8 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
         item.triggerType !== "shortcut" && item.keyCode === physical?.code
       );
     const current = keymaps?.[layer]?.[key];
-    $("remapAssignment").disabled = !loaded || key === 0;
-    $("btnSaveRemap").disabled = !state.connected || gate.running ||
-      !loaded || key === 0;
+    $("remapAssignment").disabled = !loaded;
+    $("btnSaveRemap").disabled = !state.connected || gate.running || !loaded;
     if (current != null) {
       if (![...$("remapAssignment").options].some((item) =>
         Number(item.value) === current
@@ -118,17 +112,9 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
       }
       $("remapAssignment").value = String(current);
     }
-    // One line that is always filled, so the card keeps its height when the
-    // keymap arrives.
-    const escProtected = loaded && key === 0;
-    $("remapCurrent").classList.toggle("is-warning", escProtected);
-    $("remapCurrent").textContent = escProtected
-      ? "Escape is protected by the keyboard firmware and cannot be remapped."
-      : current == null
-      ? "Load keyboard to read the onboard assignment."
-      : systemManaged
-      ? `Onboard: ${describeHid(current)} · managed by System on this profile`
-      : `Onboard: ${describeHid(current)}`;
+    $("remapAssignmentLabel").textContent = systemManaged
+      ? "Assignment (set by System)"
+      : "Assignment";
   }
 
   function syncSocd() {
@@ -158,14 +144,9 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
       overBudget;
     $("btnAddMacroDelay").disabled = !loaded;
     $("btnAddMacroText").disabled = !loaded;
-    $("btnRecordMacro").textContent = recorder ? "Stop recording" : "Record";
+    $("btnRecordMacro").textContent = recorder ? "Stop recording" : "Record keys";
     $("macroCapture").hidden = !recorder;
-    $("macroStorage").textContent = loaded
-      ? `${actions.length} action${actions.length === 1 ? "" : "s"} · ${
-        bytes.toLocaleString()
-      } / ${MACRO_STORAGE_BYTES.toLocaleString()} bytes`
-      : "Not loaded";
-    $("macroStorage").classList.toggle("is-error", overBudget);
+    $("macroStorage").hidden = !overBudget;
     // syncMacros runs on every chrome update; rebuild the list only when the
     // actions changed.
     const stamp = loaded ? `${selectedMacro()}:${JSON.stringify(actions)}` : "";
@@ -183,11 +164,7 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
         : `${action.type[0].toUpperCase()}${action.type.slice(1)} ${
           describeHid(action.keycode)
         }`;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "btn btn--ghost btn--sm";
-      remove.textContent = "Remove";
-      remove.setAttribute("aria-label", `Remove action ${index + 1}`);
+      const remove = removeButton(`Remove action ${index + 1}`);
       remove.addEventListener("click", () => {
         actions.splice(index, 1);
         syncMacros();
@@ -195,58 +172,63 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
       row.append(text, remove);
       list.append(row);
     });
-    $("macroEmpty").hidden = actions.length > 0;
   }
 
   function sync() {
-    if (socd && socdProfile !== state.profile) {
+    // A profile switch, import or reset replaces the loaded SOCD settings.
+    if (socd &&
+      (socdProfile !== state.profile || JSON.stringify(state.socd) !== socdSource)) {
       socd = null;
-      setStatus("Profile changed — load its onboard SOCD settings");
-    } else if (socd && JSON.stringify(state.socd) !== socdSource) {
-      // An import or reset replaced this profile's SOCD settings.
-      socd = null;
-      setStatus("Profile changed — load its onboard SOCD settings");
     }
     const connected = state.connected;
     $("btnLoadAdvanced").disabled = !connected || gate.running;
     $("btnLoadMacros").disabled = !connected || gate.running;
-    const verified8k = connected && kb.info?.productId === 0x1002;
-    $("pollingValue").textContent = verified8k
-      ? "8,000 Hz"
-      : connected
-      ? "Firmware managed"
-      : "—";
-    $("pollingInterval").textContent = verified8k
-      ? "125 μs USB report interval"
-      : connected
-      ? "No adjustable rate exposed"
-      : "Connect the keyboard to verify";
+    // Loading comes first; afterwards the same button reads everything again.
+    const loaded = !!keymaps && !!socd;
+    $("btnLoadAdvanced").textContent = loading === "core"
+      ? "Loading…"
+      : loaded
+      ? "Reload keyboard"
+      : "Load keyboard";
+    $("btnLoadAdvanced").classList.toggle("btn--primary", !loaded);
+    $("btnLoadMacros").textContent = loading === "macros"
+      ? "Loading…"
+      : macros
+      ? "Reload macros"
+      : "Load macros";
     syncRemap();
     syncSocd();
     syncMacros();
   }
 
-  async function loadCore() {
-    await gate.run("Advanced read", async () => {
-      setStatus("Reading onboard mappings and SOCD…");
+  // Shows "Loading…" on the button that started the read.
+  let loading = "";
+  async function read(kind, task) {
+    try {
+      await gate.run(async () => {
+        loading = kind;
+        sync();
+        await task();
+      });
+    } finally {
+      loading = "";
+      sync();
+    }
+  }
+
+  const loadCore = () =>
+    read("core", async () => {
       keymaps = await kb.readKeymap();
       socd = await kb.readSocd(state.profile);
       socdProfile = state.profile;
       model?.setSocd(socd);
       socdSource = JSON.stringify(state.socd);
-      setStatus("Onboard controls loaded", "ok");
     });
-    sync();
-  }
 
-  async function loadMacros() {
-    await gate.run("Macro read", async () => {
-      setStatus("Reading 16 onboard macro slots…");
+  const loadMacros = () =>
+    read("macros", async () => {
       macros = await kb.readMacros();
-      setStatus("Macros loaded", "ok");
     });
-    sync();
-  }
 
   function updateSocdDraft() {
     if (!socd) return;
@@ -297,20 +279,17 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
     syncMacros();
   }
 
+  // The operation gate has already announced a busy keyboard.
+  const reportError = (error) => {
+    if (!error?.busy) toast(error?.message || String(error), "error");
+  };
+
   populate();
   $("btnLoadAdvanced").addEventListener("click", () =>
-    loadCore().catch((error) => {
-      setStatus(error?.message || String(error), "error");
-      toast(error?.message || String(error), "error");
-      sync();
-    })
+    loadCore().catch(reportError)
   );
   $("btnLoadMacros").addEventListener("click", () =>
-    loadMacros().catch((error) => {
-      setStatus(error?.message || String(error), "error");
-      toast(error?.message || String(error), "error");
-      sync();
-    })
+    loadMacros().catch(reportError)
   );
   $("remapLayer").addEventListener("change", syncRemap);
   $("remapKey").addEventListener("change", syncRemap);
@@ -318,14 +297,13 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
     const layer = selectedLayer();
     const key = selectedKey();
     const value = Number($("remapAssignment").value);
-    gate.run("Key remap", async () => {
+    gate.run(async () => {
       await kb.writeKeymapKey(layer, key, value);
       const verified = await kb.readKeymapLayer(layer);
-      if (verified[key] !== value) throw new Error("Remap verification failed");
+      if (verified[key] !== value) throw new Error("The mapping was not saved. Try again.");
       keymaps[layer] = verified;
-      setStatus("Key mapping saved and verified", "ok");
-      toast("Key mapping saved", "ok");
-    }).catch((error) => toast(error?.message || String(error), "error"))
+      toast("Mapping saved", "ok");
+    }).catch(reportError)
       .finally(sync);
   });
   $("socdSlot").addEventListener("change", syncSocd);
@@ -339,17 +317,16 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
   $("btnSaveSocd").addEventListener("click", () => {
     updateSocdDraft();
     const expected = normalizeSocdConfig(socd);
-    gate.run("SOCD save", async () => {
+    gate.run(async () => {
       await kb.writeSocd(state.profile, expected);
       const verified = await kb.readSocd(state.profile);
-      if (!same(expected, verified)) throw new Error("SOCD verification failed");
+      if (!same(expected, verified)) throw new Error("The pairs were not saved. Try again.");
       socd = verified;
       socdProfile = state.profile;
       model?.setSocd(verified);
       socdSource = JSON.stringify(state.socd);
-      setStatus("SOCD saved and verified", "ok");
-      toast("SOCD saved", "ok");
-    }).catch((error) => toast(error?.message || String(error), "error"))
+      toast("Pairs saved", "ok");
+    }).catch(reportError)
       .finally(sync);
   });
   $("macroSlot").addEventListener("change", () => {
@@ -381,15 +358,14 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
   });
   $("btnSaveMacro").addEventListener("click", () => {
     if (recorder) stopRecording({ focus: false });
-    gate.run("Macro save", async () => {
+    gate.run(async () => {
       const expected = decodeMacros(encodeMacros(structuredClone(macros)));
       await kb.writeMacros(expected);
       const verified = await kb.readMacros();
-      if (!same(expected, verified)) throw new Error("Macro verification failed");
+      if (!same(expected, verified)) throw new Error("The macros were not saved. Try again.");
       macros = verified;
-      setStatus("Macros saved and verified", "ok");
       toast("Macros saved", "ok");
-    }).catch((error) => toast(error?.message || String(error), "error"))
+    }).catch(reportError)
       .finally(sync);
   });
   document.addEventListener("keydown", recordKey, true);
@@ -406,7 +382,6 @@ export function createAdvancedUi({ kb, model, state, gate, toast, onChromeChange
       socdProfile = null;
       macros = null;
       recorder = null;
-      setStatus("");
     }
     sync();
     onChromeChange?.();

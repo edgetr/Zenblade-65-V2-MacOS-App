@@ -14,7 +14,7 @@ export const ROWS = [
     { code: "MINUS", label: "–", w: 1 },
     { code: "EQUAL", label: "=", w: 1 },
     { code: "BSPC", label: "⌫", w: 2 },
-    { code: "HOME", label: "hm", w: 1 },
+    { code: "HOME", label: "home", w: 1 },
   ],
   [
     { code: "TAB", label: "tab", w: 1.5 },
@@ -31,7 +31,7 @@ export const ROWS = [
     { code: "LBRC", label: "[", w: 1 },
     { code: "RBRC", label: "]", w: 1 },
     { code: "BSLS", label: "\\", w: 1.5 },
-    { code: "PGUP", label: "pu", w: 1 },
+    { code: "PGUP", label: "pg up", w: 1 },
   ],
   [
     { code: "CAPS", label: "caps", w: 1.75 },
@@ -47,7 +47,7 @@ export const ROWS = [
     { code: "SCLN", label: ";", w: 1 },
     { code: "QUOT", label: "'", w: 1 },
     { code: "ENT", label: "↵", w: 2.25 },
-    { code: "PGDN", label: "pd", w: 1 },
+    { code: "PGDN", label: "pg dn", w: 1 },
   ],
   [
     { code: "LSFT", label: "shift", w: 2.25 },
@@ -78,6 +78,9 @@ export const ROWS = [
     { code: "RGHT", label: "→", w: 1 },
   ],
 ];
+
+// Rows are drawn on a 64-column grid, four columns per key unit.
+export const keyGridColumn = (width) => `span ${Math.round(width * 4)}`;
 
 export const CODE_TO_MATRIX_INDEX = Object.freeze({
   ESC: 0,

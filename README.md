@@ -9,12 +9,12 @@ A free, open-source controller for the **Pwnage Zenblade 65 V2**. Adjust your ke
 ## What it does
 
 - **Lighting:** firmware effects, brightness, speed, color, and a live preview.
-- **Key response:** global actuation, Rapid Trigger, and individual key overrides.
-- **Profiles:** three independent setups, app-based switching, and import/export.
+- **Key response:** press and release points, Rapid Trigger, and separate settings for individual keys.
+- **Profiles:** three independent setups, automatic switching by app, and import/export.
 - **Onboard controls:** six remapping layers, SOCD pairs, and sixteen macro slots.
 - **Mac controls:** media keys, microphone shortcuts, and audio device presets.
 - **Menu bar:** switch profiles, toggle lighting, and reconnect without opening the window.
-- **Updates:** when a new version is out, an **Update available** card appears in the sidebar; one click installs it and relaunches.
+- **Updates:** when a new version is out, a card appears in the sidebar; one click installs it and relaunches.
 
 Settings remain editable while disconnected. System status maps are **app previews only**; the current firmware does not expose per-key RGB output.
 
@@ -61,7 +61,7 @@ The interface keeps connection controls available across pages, removes repeated
 
 ### Profiles
 
-![Saved profiles and automatic switching](docs/images/zenblade-profiles.png)
+![Saved profiles and automatic profiles](docs/images/zenblade-profiles.png)
 
 ### Mac controls
 

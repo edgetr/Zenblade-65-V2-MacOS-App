@@ -10,7 +10,6 @@ export function createTypingStats(now = () => performance.now()) {
   const upAt = new Map();
   let holds = [];
   let chatter = 0;
-  let keys = 0;
   let typed = 0;
   let startedAt = null;
   let lastAt = null;
@@ -23,7 +22,6 @@ export function createTypingStats(now = () => performance.now()) {
       }
       if (startedAt == null) startedAt = at;
       lastAt = at;
-      keys++;
       const released = upAt.get(code);
       if (released != null && at - released < CHATTER_MS) chatter++;
       downAt.set(code, at);
@@ -47,7 +45,6 @@ export function createTypingStats(now = () => performance.now()) {
       upAt.clear();
       holds = [];
       chatter = 0;
-      keys = 0;
       typed = 0;
       startedAt = null;
       lastAt = null;
@@ -60,7 +57,6 @@ export function createTypingStats(now = () => performance.now()) {
           ? Math.round(holds.reduce((sum, value) => sum + value, 0) / holds.length)
           : null,
         chatter,
-        keys,
       };
     },
   };
@@ -79,7 +75,6 @@ export function installTypingTest() {
     $("typingChatter").textContent = String(value.chatter);
     $("typingChatter").closest(".typing-stat")
       ?.classList.toggle("is-warning", value.chatter > 0);
-    $("typingKeys").textContent = String(value.keys);
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);

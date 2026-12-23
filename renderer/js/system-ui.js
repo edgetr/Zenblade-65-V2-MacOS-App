@@ -1,5 +1,6 @@
 import {
   CONTROL_KEYS,
+  KEY_ROW_NAMES,
   SYSTEM_ACTIONS,
   SYSTEM_ACTION_BY_ID,
   buildIndicatorOverlay,
@@ -9,7 +10,7 @@ import {
   keyActionTriggerLabel,
 } from "./system-data.js";
 import { CODE_TO_MATRIX_INDEX, ROWS, keyName } from "./layout.js";
-import { $ } from "./dom.js";
+import { $, removeButton } from "./dom.js";
 
 const option = (value, label) => {
   const node = document.createElement("option");
@@ -20,10 +21,16 @@ const option = (value, label) => {
 
 const keyLabel = (code) =>
   CONTROL_KEYS.find((key) => key.code === code)?.label || code;
+const shortcutLabel = (accelerator) =>
+  accelerator
+    .replace("Command+", "⌘")
+    .replace("Control+", "⌃")
+    .replace("Alt+", "⌥")
+    .replace("Shift+", "⇧");
 const statusTarget = (rule) =>
   rule.targetType === "row"
-    ? `Row ${Number(rule.row) + 1}`
-    : rule.keyCode;
+    ? KEY_ROW_NAMES[rule.row]
+    : keyName(rule.keyCode);
 
 export function createSystemUi({
   kb,
@@ -46,7 +53,7 @@ export function createSystemUi({
   let editingIndicatorId = null;
   let shortcutStamp = "";
   let shortcutFailures = [];
-  let mappingStatus = "";
+  let mappingError = "";
   let renderedProfile = state.profile;
 
   const systemDraft = () => structuredClone(state.system);
@@ -57,8 +64,8 @@ export function createSystemUi({
         .filter((rule) => rule.enabled && rule.source === "process" && rule.match)
         .map((rule) => ({ id: rule.id, match: rule.match }))
       : [];
-  // Audio and process status only feed on-screen views: the mic pill and
-  // device lists on System, and the status map painted on the in-app boards.
+  // Audio and process status only feed on-screen views: the
+  // microphone state and device lists on System, and the status map painted on the in-app boards.
   // Stop polling while the window is hidden or nothing shows them.
   const contextNeeded = () =>
     document.visibilityState === "visible" &&
@@ -87,20 +94,15 @@ export function createSystemUi({
     syncMappingStatus();
   }
 
+  // Controls sync on their own; this appears only when that failed.
   function syncMappingStatus() {
-    const node = $("systemMappingStatus");
-    if (!node) return;
-    if (mappingStatus) {
-      node.textContent = mappingStatus;
-    } else if (!state.connected) {
-      node.textContent = "";
-    } else if (shortcutFailures.length) {
-      node.textContent = `macOS reserved ${shortcutFailures.join(", ")}. Choose another control.`;
-    } else if (!state.system.enabled) {
-      node.textContent = "";
-    } else {
-      node.textContent = "";
-    }
+    const message = mappingError ||
+      (state.connected && shortcutFailures.length
+        ? `macOS already uses ${shortcutFailures.map(shortcutLabel).join(", ")}. Choose another control.`
+        : "");
+    $("systemMappingIssue").hidden = !message;
+    $("systemMappingStatus").textContent = message;
+    $("btnSyncSystemMappings").hidden = !mappingError;
   }
 
   async function applyMappingsWithinGate() {
@@ -116,27 +118,21 @@ export function createSystemUi({
     for (const write of plan) {
       const stored = verified[CODE_TO_MATRIX_INDEX[write.keyCode]];
       if (stored !== write.value) {
-        throw new Error(`${keyLabel(write.keyCode)} control did not verify`);
+        throw new Error(`The ${keyLabel(write.keyCode)} control was not saved to the keyboard.`);
       }
     }
     await configureShortcuts();
-    mappingStatus = state.system.enabled
-      ? `${model.labelFor(state.profile)} controls are synced.`
-      : "Factory key functions restored.";
+    mappingError = "";
     syncMappingStatus();
     return { systemOk: true };
   }
 
   async function syncMappings() {
     try {
-      await gate.run("System controls", applyMappingsWithinGate);
-      toast(
-        state.system.enabled ? "System controls synced" : "Factory keys restored",
-        "ok",
-      );
+      await gate.run(applyMappingsWithinGate);
+      toast("Key controls updated", "ok");
     } catch (error) {
-      mappingStatus = error?.message || String(error);
-      toast(mappingStatus, "error");
+      mappingError = error?.message || String(error);
     } finally {
       sync();
     }
@@ -156,11 +152,11 @@ export function createSystemUi({
     ]));
     if (select.dataset.signature !== signature) {
       select.innerHTML = "";
-      select.append(option("", `Use current ${direction}`));
+      select.append(option("", direction === "input" ? "Current microphone" : "Current output"));
       devices.forEach((device) => {
         const suffix = device[
           `default${direction[0].toUpperCase()}${direction.slice(1)}`
-        ] ? " · current" : "";
+        ] ? " (current)" : "";
         select.append(option(device.uid, `${device.name}${suffix}`));
       });
       select.dataset.signature = signature;
@@ -188,80 +184,53 @@ export function createSystemUi({
       const key = document.createElement("span");
       key.className = "system-row__key";
       key.textContent = keyActionTriggerLabel(item);
-      const body = document.createElement("div");
-      body.className = "system-row__body";
-      const title = document.createElement("strong");
+      const title = document.createElement("span");
+      title.className = "system-row__name";
       title.textContent = action?.label || item.action;
-      const detail = document.createElement("span");
-      detail.textContent = item.triggerType === "shortcut"
-        ? `${action?.detail || ""} · keeps ${keyLabel(item.keyCode)} unchanged`
-        : action?.detail || "";
-      body.append(title, detail);
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "btn btn--ghost btn--sm";
-      remove.textContent = "Remove";
-      remove.setAttribute(
-        "aria-label",
-        `Remove ${keyActionTriggerLabel(item)} binding`,
-      );
+      const remove = removeButton(`Remove ${keyActionTriggerLabel(item)}`);
       remove.addEventListener("click", () => {
         const next = systemDraft();
         next.keyActions = next.keyActions.filter((value) => value.id !== item.id);
         setSystem({ keyActions: next.keyActions });
         if (state.connected) syncMappings();
       });
-      row.append(key, body, remove);
+      row.append(key, title, remove);
       list.append(row);
     });
-    $("systemActionEmpty").hidden = state.system.keyActions.length > 0;
-  }
-
-  function ruleIsActive(rule) {
-    if (rule.source === "mic-muted") return context.audio?.micMuted === true;
-    if (rule.source === "mic-live") return context.audio?.micMuted === false;
-    return context.processes?.[rule.id] === true;
+    // The shortcut for tracks has nothing left to do once both keys use it.
+    const actionFor = (code) =>
+      state.system.keyActions.find((item) =>
+        item.keyCode === code && item.triggerType !== "shortcut"
+      )?.action;
+    $("btnMediaPair").hidden = actionFor("PGUP") === "media-previous" &&
+      actionFor("PGDN") === "media-next";
   }
 
   function renderIndicators() {
     const stamp = JSON.stringify(state.system.indicators.rules);
-    if (stamp === indicatorsStamp) {
-      updateIndicatorStates();
-      return;
-    }
+    if (stamp === indicatorsStamp) return;
     indicatorsStamp = stamp;
     const list = $("indicatorRuleList");
     list.innerHTML = "";
     state.system.indicators.rules.forEach((rule) => {
       const row = document.createElement("div");
-      row.className = "indicator-row";
-      row.dataset.ruleId = rule.id;
+      row.className = "system-row system-row--status";
       const swatch = document.createElement("span");
-      swatch.className = "indicator-row__swatch";
+      swatch.className = "system-row__swatch";
       swatch.style.setProperty("--indicator-color", rule.color);
-      const body = document.createElement("div");
-      body.className = "indicator-row__body";
-      const title = document.createElement("strong");
+      const title = document.createElement("span");
+      title.className = "system-row__name";
       title.textContent = rule.name;
-      const detail = document.createElement("span");
-      detail.textContent = rule.source === "process"
-        ? `“${rule.match}” · ${statusTarget(rule)}`
-        : `${rule.source === "mic-muted" ? "Muted" : "Live"} · ${statusTarget(rule)}`;
-      body.append(title, detail);
-      const active = document.createElement("span");
-      active.className = `indicator-row__state${ruleIsActive(rule) ? " is-active" : ""}`;
-      active.textContent = ruleIsActive(rule) ? "Active" : "Waiting";
-      const actions = document.createElement("div");
-      actions.className = "btn-row";
+      const target = document.createElement("span");
+      target.className = "system-row__key";
+      target.textContent = statusTarget(rule);
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.className = "btn btn--ghost btn--sm";
+      edit.className = "btn btn--sm";
       edit.textContent = "Edit";
+      edit.setAttribute("aria-label", `Edit ${rule.name}`);
       edit.addEventListener("click", () => openIndicatorEditor(rule));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "btn btn--ghost btn--sm";
-      remove.textContent = "Remove";
+      const remove = removeButton(`Remove ${rule.name}`);
       remove.addEventListener("click", () => {
         const rules = state.system.indicators.rules.filter(
           (value) => value.id !== rule.id,
@@ -274,28 +243,13 @@ export function createSystemUi({
           },
         });
       });
-      actions.append(edit, remove);
-      row.append(swatch, body, active, actions);
+      row.append(swatch, title, target, edit, remove);
       list.append(row);
-    });
-    $("indicatorEmpty").hidden = state.system.indicators.rules.length > 0;
-  }
-
-  function updateIndicatorStates() {
-    state.system.indicators.rules.forEach((rule) => {
-      const row = [...$("indicatorRuleList").querySelectorAll(".indicator-row")]
-        .find((item) => item.dataset.ruleId === rule.id);
-      const status = row?.querySelector(".indicator-row__state");
-      if (!status) return;
-      const active = ruleIsActive(rule);
-      status.classList.toggle("is-active", active);
-      const label = active ? "Active" : "Waiting";
-      if (status.textContent !== label) status.textContent = label;
     });
   }
 
   function paintIndicators() {
-    const overlay = buildIndicatorOverlay(state.system, context, 0);
+    const overlay = buildIndicatorOverlay(state.system, context);
     const stamp = JSON.stringify(overlay);
     if (stamp === overlayStamp) return;
     overlayStamp = stamp;
@@ -304,17 +258,14 @@ export function createSystemUi({
   }
 
   function syncContext() {
-    const muted = context.audio?.micMuted === true;
-    const mic = $("systemMicState");
-    const micLabel = context.audio?.canMuteInput === false
-      ? "Mic control unavailable"
-      : muted
-      ? "Microphone muted"
-      : "Microphone live";
-    const micClass = `mic-pill${muted ? " is-muted" : " is-live"}`;
-    if (mic.textContent !== micLabel) mic.textContent = micLabel;
-    if (mic.className !== micClass) mic.className = micClass;
-    updateIndicatorStates();
+    const label = context.audio?.canMuteInput === false
+      ? "Microphone (cannot be muted)"
+      : context.audio?.micMuted === true
+      ? "Microphone (muted)"
+      : "Microphone";
+    if ($("systemMicLabel").textContent !== label) {
+      $("systemMicLabel").textContent = label;
+    }
     paintIndicators();
   }
 
@@ -341,9 +292,7 @@ export function createSystemUi({
         syncContext();
       }
     } catch {
-      if (generation !== contextGeneration) return;
-      $("systemMicState").textContent = "System bridge unavailable";
-      $("systemMicState").className = "mic-pill";
+      // Keep the last known devices and try again on the next refresh.
     } finally {
       if (generation === contextGeneration) {
         contextBusy = false;
@@ -355,10 +304,11 @@ export function createSystemUi({
   function sync() {
     if (renderedProfile !== state.profile) {
       renderedProfile = state.profile;
-      mappingStatus = "";
+      mappingError = "";
     }
     $("systemEnabled").checked = state.system.enabled;
     $("indicatorEnabled").checked = state.system.indicators.enabled;
+    $("indicatorEnabled").disabled = !state.system.indicators.rules.length;
     $("btnSyncSystemMappings").disabled = !state.connected || gate.running;
     $("btnAddSystemAction").disabled = state.system.keyActions.length >=
       CONTROL_KEYS.length;
@@ -387,7 +337,7 @@ export function createSystemUi({
     });
     syncActionEditor();
     $("systemActionEditor").hidden = false;
-    $("systemActionTrigger").focus();
+    $("systemActionKey").focus();
   }
 
   function closeActionEditor() {
@@ -446,24 +396,6 @@ export function createSystemUi({
       : shortcut
       ? "microphone-toggle"
       : actions[0]?.id || "";
-    const action = SYSTEM_ACTION_BY_ID.get($("systemActionType").value);
-    if (shortcut) {
-      const modifiers = [...document.querySelectorAll(
-        "[data-system-modifier]:checked",
-      )].map((input) => input.value);
-      const trigger = keyActionTriggerLabel({
-        triggerType: "shortcut",
-        keyCode: $("systemActionKey").value,
-        modifiers,
-      });
-      $("systemActionHint").textContent = modifiers.length
-        ? `${trigger} runs ${action?.label || "this action"} while the keyboard is connected and Zenblade is in the background. The key keeps its normal function.`
-        : "Choose one or more modifiers. The key keeps its normal function.";
-    } else {
-      $("systemActionHint").textContent = action?.hostAction
-        ? `${keyLabel($("systemActionKey").value)} sends a private desktop trigger while Zenblade is running. Removing it restores the factory key.`
-        : `${keyLabel($("systemActionKey").value)} is replaced on the keyboard and works without the app window. Removing it restores the factory key.`;
-    }
   }
 
   function syncIndicatorEditorVisibility() {
@@ -483,7 +415,7 @@ export function createSystemUi({
   function openIndicatorEditor(rule = null, keyCode = null) {
     indicatorEditorReturn = document.activeElement;
     editingIndicatorId = rule?.id || null;
-    $("indicatorEditorTitle").textContent = rule ? "Edit indicator" : "Add indicator";
+    $("indicatorEditorTitle").textContent = rule ? "Edit status" : "Add status";
     $("indicatorSource").value = rule?.source || "process";
     $("indicatorName").value = rule?.name || "";
     $("indicatorMatch").value = rule?.match || "";
@@ -509,7 +441,7 @@ export function createSystemUi({
     const match = $("indicatorMatch").value.trim().toLowerCase();
     if (source === "process" && !match) {
       $("indicatorMatch").focus();
-      toast("Enter part of the process name", "error");
+      toast("Enter an app or command name", "error");
       return;
     }
     const rule = {
@@ -520,7 +452,7 @@ export function createSystemUi({
         (source === "mic-muted"
           ? "Microphone muted"
           : source === "mic-live"
-          ? "Microphone live"
+          ? "Microphone on"
           : match),
       match: source === "process" ? match : "",
       targetType: $("indicatorTargetType").value,
@@ -549,6 +481,7 @@ export function createSystemUi({
   }
 
   ROWS.flat().forEach((key) => $("indicatorKey").append(option(key.code, keyName(key.code))));
+  KEY_ROW_NAMES.forEach((name, index) => $("indicatorRow").append(option(index, name)));
 
   $("systemEnabled").addEventListener("change", () => {
     setSystem({ enabled: $("systemEnabled").checked });
@@ -601,12 +534,6 @@ export function createSystemUi({
     setSystem({ audio: { outputUid: $("systemOutputDevice").value } })
   );
   $("systemActionTrigger").addEventListener("change", syncActionEditor);
-  $("systemActionKey").addEventListener("change", syncActionEditor);
-  $("systemActionType").addEventListener("change", syncActionEditor);
-  document.querySelectorAll("[data-system-modifier]").forEach((input) =>
-    input.addEventListener("change", syncActionEditor)
-  );
-  $("btnAddIndicator").addEventListener("click", () => openIndicatorEditor());
   // Clicking a key on the status map edits its indicator, or adds one there.
   $("indicatorBoard").addEventListener("click", (event) => {
     const code = event.target.closest(".key")?.dataset.code;
@@ -621,16 +548,21 @@ export function createSystemUi({
   $("indicatorSource").addEventListener("change", syncIndicatorEditorVisibility);
   $("indicatorTargetType").addEventListener("change", syncIndicatorEditorVisibility);
   $("indicatorPriority").addEventListener("input", syncPriority);
-  document.querySelectorAll("[data-indicator-preset]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const kind = button.dataset.indicatorPreset;
-      const key = { mic: "M", codex: "C", claude: "L", grok: "G" }[kind] || "M";
-      const rules = [
-        ...state.system.indicators.rules,
-        createIndicatorPreset(kind, key),
-      ];
-      setSystem({ indicators: { enabled: true, rules } });
-    });
+  // Works like a menu: each choice adds a status, then the menu resets.
+  $("indicatorPreset").addEventListener("change", (event) => {
+    const kind = event.target.value;
+    event.target.value = "";
+    if (!kind) return;
+    if (kind === "custom") {
+      openIndicatorEditor();
+      return;
+    }
+    const key = { mic: "M", codex: "C", claude: "L", grok: "G" }[kind] || "M";
+    const rules = [
+      ...state.system.indicators.rules,
+      createIndicatorPreset(kind, key),
+    ];
+    setSystem({ indicators: { enabled: true, rules } });
   });
   for (const id of ["systemActionEditor", "indicatorEditor"]) {
     $(id).addEventListener("click", (event) => {
@@ -690,7 +622,7 @@ export function createSystemUi({
     const wanted = event.target.checked;
     try {
       setLoginSwitch(await window.zenShell?.setLoginItem?.(wanted));
-      toast(wanted ? "Zenblade will open at login" : "Zenblade won’t open at login", "ok");
+      toast(wanted ? "Zenblade will open at login" : "Zenblade will not open at login", "ok");
     } catch (error) {
       setLoginSwitch(!wanted);
       toast(error?.message || String(error), "error");
@@ -710,7 +642,7 @@ export function createSystemUi({
     refreshContext,
     applyMappingsWithinGate,
     connectionChanged: () => {
-      mappingStatus = "";
+      mappingError = "";
       sync();
     },
   };

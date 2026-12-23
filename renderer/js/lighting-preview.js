@@ -1,7 +1,6 @@
-import { rgbToCss, rgbToHex } from "./color.js";
-import { CODE_TO_MATRIX_INDEX, LAYOUT_KEY_COUNT, ROWS } from "./layout.js";
-import { baseWireColor, keyDisplayColor } from "./preview.js";
-import { modeById } from "./lighting-modes.js";
+import { rgbToCss } from "./color.js";
+import { CODE_TO_MATRIX_INDEX, keyGridColumn, LAYOUT_KEY_COUNT, ROWS } from "./layout.js";
+import { keyDisplayColor } from "./preview.js";
 
 const KEYBOARD_UNITS = 16;
 export function effectPreviewKeys(lighting, phase = null) {
@@ -28,10 +27,6 @@ export function effectPreviewKeys(lighting, phase = null) {
   });
 }
 
-export function effectPreviewKind(mode) {
-  return mode?.id === 1 ? "Base RGB" : "Effect preview";
-}
-
 export function effectPreviewDescription(lighting, mode) {
   const effect = mode?.name || "selected effect";
   const colorMeaning = mode?.id === 1
@@ -41,51 +36,11 @@ export function effectPreviewDescription(lighting, mode) {
   return `${effect} keyboard preview. ${colorMeaning} ${power}`;
 }
 
-// First/last key colours from the same layout traversal used by the keyboard
-// preview, so endpoint swatches always match visible gradient ends.
-export function effectEndpointColors(lighting) {
-  const keys = effectPreviewKeys(lighting);
-  if (!keys.length) return { start: baseWireColor(lighting), end: baseWireColor(lighting) };
-  return { start: keys[0].rgb, end: keys[keys.length - 1].rgb };
-}
-
-// Pure plan for colour UI: one swatch for single-color modes, two endpoint
-// swatches for Gradient V/H, none for multi-color palette modes.
-export function colorSwatchPlan(lighting, mode = modeById(lighting?.mode)) {
-  const resolved = mode || modeById(1);
-  if (resolved.gradientEndpoints) {
-    const { start, end } = effectEndpointColors(lighting);
-    return {
-      kind: "endpoints",
-      showPicker: true,
-      swatches: [
-        { rgb: start, hex: rgbToHex(start).toUpperCase(), label: "Start" },
-        { rgb: end, hex: rgbToHex(end).toUpperCase(), label: "End" },
-      ],
-    };
-  }
-  if (resolved.singleColor && resolved.usesColor) {
-    return {
-      kind: "single",
-      showPicker: true,
-      // The native picker is the single editable color bubble; do not repeat
-      // the same value as a second read-only swatch.
-      swatches: [],
-    };
-  }
-  return {
-    kind: "none",
-    showPicker: !!resolved.usesColor,
-    swatches: [],
-  };
-}
-
 const previewNodes = new WeakMap();
 
 export function paintEffectPreview(root, lighting, mode, phase = null) {
   if (!root) return;
   const previewKeys = effectPreviewKeys(lighting, phase);
-  root.dataset.previewKind = effectPreviewKind(mode);
   root.setAttribute("aria-label", effectPreviewDescription(lighting, mode));
 
   // Build the key nodes once; each repaint only updates their colours.
@@ -105,7 +60,7 @@ export function paintEffectPreview(root, lighting, mode, phase = null) {
       key.dataset.code = previewKey.code;
       key.setAttribute("aria-hidden", "true");
       key.textContent = previewKey.label;
-      key.style.gridColumn = `span ${Math.round(previewKey.width * 4)}`;
+      key.style.gridColumn = keyGridColumn(previewKey.width);
       rows[previewKey.row].append(key);
       nodes.set(previewKey.code, key);
     });

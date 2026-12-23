@@ -243,7 +243,7 @@ fn choose_applications(app: &AppHandle) -> Result<Vec<ApplicationInfo>, String> 
     let mut dialog = app
         .dialog()
         .file()
-        .set_title("Choose applications")
+        .set_title("Choose Apps")
         .set_directory("/Applications")
         .set_can_create_directories(false)
         .add_filter("Applications", &["app"]);
@@ -267,15 +267,27 @@ pub async fn app_export_profile(webview: Webview, app: AppHandle, payload: Value
     crate::run_blocking(move || export_profile(&app, &payload)).await
 }
 
+/// The name the profile has everywhere else in the app.
+fn profile_name(app: &AppHandle, profile: usize) -> String {
+    let desktop = app.state::<AppState>().desktop.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    desktop
+        .profile_names
+        .get(profile)
+        .cloned()
+        .unwrap_or_else(|| format!("Profile {}", profile + 1))
+}
+
 fn export_profile(app: &AppHandle, payload: &Value) -> Result<Value, String> {
     let profile = desktop::profile_index(payload.get("profile").unwrap_or(&Value::Null));
     let data = payload.get("data").cloned().unwrap_or(Value::Null);
     desktop::assert_supported_profile_file(&data)?;
+    // "/" and ":" are not allowed in a macOS file name.
+    let file_name = profile_name(app, profile).replace(['/', ':'], "-");
     let mut dialog = app
         .dialog()
         .file()
-        .set_title(format!("Export Profile {}", profile + 1))
-        .set_file_name(format!("Zenblade Profile {}.zenbladeprofile", profile + 1))
+        .set_title("Export Profile")
+        .set_file_name(format!("{file_name}.zenbladeprofile"))
         .add_filter("Zenblade Profile", &["zenbladeprofile"]);
     if let Some(parent) = dialog_parent(app) {
         dialog = dialog.set_parent(&parent);
@@ -299,7 +311,7 @@ fn import_profile(app: &AppHandle, target_profile: &Value) -> Result<Value, Stri
     let mut dialog = app
         .dialog()
         .file()
-        .set_title("Import Zenblade Profile")
+        .set_title("Import Profile")
         .add_filter("Zenblade Profile", &["zenbladeprofile", "json"]);
     if let Some(parent) = dialog_parent(app) {
         dialog = dialog.set_parent(&parent);
@@ -312,15 +324,16 @@ fn import_profile(app: &AppHandle, target_profile: &Value) -> Result<Value, Stri
         .and_then(|file| file.take(MAX_PROFILE_FILE + 1).read_to_end(&mut bytes))
         .map_err(|e| e.to_string())?;
     if bytes.len() as u64 > MAX_PROFILE_FILE {
-        return Err("Profile file is too large".into());
+        return Err("This file is too large to be a Zenblade profile".into());
     }
     let parsed: Value =
-        serde_json::from_slice(&bytes).map_err(|_| "Profile file is not valid JSON".to_string())?;
+        serde_json::from_slice(&bytes).map_err(|_| "This file is not a Zenblade profile".to_string())?;
     desktop::assert_supported_profile_file(&parsed)?;
+    let name = profile_name(app, profile);
     let mut confirm = app
         .dialog()
-        .message(format!("Importing will replace the local settings in Profile {}.", profile + 1))
-        .title(format!("Replace Profile {}?", profile + 1))
+        .message("Its current settings will be lost.")
+        .title(format!("Replace {name}?"))
         .kind(MessageDialogKind::Warning)
         // Same layout as the Electron alert: "Cancel" is the rightmost default
         // button (Return and Escape both cancel); "Replace Profile" sits beside it.

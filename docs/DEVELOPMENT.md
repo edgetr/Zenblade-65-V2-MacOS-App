@@ -9,11 +9,11 @@ Zenblade is a Rust + [Tauri 2](https://tauri.app) application. The native host i
 | macOS integration | `src-tauri/src/audio.rs`, `observers.rs`, `webkit.rs` | In-process CoreAudio routing and microphone mute, sleep/wake/unlock and app-activation notifications, full-speed timers while the window is hidden |
 | Updates and data | `src-tauri/src/updater.rs`, `migrate.rs` | Signed in-app updates from GitHub Releases; one-time import of profiles saved by the Electron builds |
 | Renderer bridge | `renderer/js/native-shell.js` | `window.zenShell` (desktop commands and events) and window-title sync |
-| App orchestration | `renderer/js/app.js`, `renderer/js/bootstrap-ui.js`, `renderer/js/desktop-controller.js` | Connect/recovery flow, app-aware switching, tray state, operation gating, navigation, top-level UI synchronization |
+| App orchestration | `renderer/js/app.js`, `renderer/js/bootstrap-ui.js`, `renderer/js/desktop-controller.js` | Connect/recovery flow, automatic profiles, tray state, operation gating, navigation, top-level UI synchronization |
 | HID protocol | `renderer/js/protocol.js`, `shared/device-ids.json` | Device filtering, command queue, 8 × 9 matrix packing, lighting/profile/actuation, remapping, SOCD, and macro reads/writes |
 | State and persistence | `renderer/js/state.js`, `renderer/js/store.js` | Profile model, validation, migration, debounced `localStorage` persistence |
-| Lighting | `renderer/js/lighting-modes.js`, `lighting-ui.js`, `lighting-preview.js`, `preview.js` | Fixed firmware IDs, control visibility, wire-quantized colors, effect preview recipes |
-| Keyboard and feel | `renderer/js/board.js`, `key-editor.js`, `layout.js`, `device-ops.js` | 68-key layout, responsive rendering, per-key overrides, full 72-cell firmware matrices |
+| Lighting | `renderer/js/lighting-modes.js`, `lighting-ui.js`, `lighting-preview.js`, `preview.js` | Fixed firmware IDs, control visibility, wire-quantized colors, effect previews |
+| Keyboard and feel | `renderer/js/board.js`, `key-editor.js`, `layout.js`, `device-ops.js` | 68-key layout, responsive rendering, per-key settings, full 72-cell firmware matrices |
 | Advanced controls | `renderer/js/advanced-ui.js`, `advanced-data.js` | Keyboard-first remapping, SOCD pairs, macro recording, and hardware read-back verification |
 | System controls | `renderer/js/system-ui.js`, `system-data.js` | Per-profile media mappings, audio scenes, process/microphone context, status composition, and deterministic key restoration |
 | Presentation | `renderer/index.html`, `renderer/css/` | Accessible semantic controls and native macOS-oriented visual styling |
@@ -69,7 +69,7 @@ An effective prompt for a coding agent should point it to this Architecture sect
 
 ## Releases and in-app updates
 
-Installed apps check `https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/latest.json` shortly after launch and then every six hours, and from **Zenblade → Check for Updates…**. A found update appears as an **Update available** card in the sidebar (`renderer/js/update-ui.js`, `app_get_update` / `app_install_update`); background checks never open a dialog. They only install a bundle whose minisign signature matches the public key in `src-tauri/tauri.conf.json`.
+Installed apps check `https://github.com/edgetr/Zenblade-65-V2-MacOS-App/releases/latest/download/latest.json` shortly after launch and then every six hours, and from **Zenblade → Check for Updates…**. A found update appears as a card in the sidebar (`renderer/js/update-ui.js`, `app_get_update` / `app_install_update`); background checks never open a dialog. They only install a bundle whose minisign signature matches the public key in `src-tauri/tauri.conf.json`.
 
 To ship a version:
 

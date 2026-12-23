@@ -114,7 +114,7 @@ pub fn assert_supported_profile_file(value: &Value) -> Result<(), String> {
     if ok {
         Ok(())
     } else {
-        Err("This is not a supported Zenblade profile".into())
+        Err("This file is not a Zenblade profile".into())
     }
 }
 

@@ -18,6 +18,15 @@ export const SYSTEM_MODIFIERS = Object.freeze([
   { id: "Shift", label: "⇧ Shift" },
 ]);
 
+// In layout order; the names of the keyboard rows a status can light.
+export const KEY_ROW_NAMES = Object.freeze([
+  "Number row",
+  "Q row",
+  "A row",
+  "Z row",
+  "Bottom row",
+]);
+
 export const DEFAULT_KEYCODES = Object.freeze({
   HOME: 74,
   PGUP: 75,
@@ -31,64 +40,52 @@ export const SYSTEM_ACTIONS = Object.freeze([
   {
     id: "media-previous",
     label: "Previous track",
-    detail: "Runs directly on the keyboard",
     onboardCode: 188,
   },
   {
     id: "media-next",
     label: "Next track",
-    detail: "Runs directly on the keyboard",
     onboardCode: 187,
   },
   {
     id: "media-play-pause",
-    label: "Play / pause",
-    detail: "Runs directly on the keyboard",
+    label: "Play or pause",
     onboardCode: 174,
   },
   {
     id: "volume-down",
     label: "Volume down",
-    detail: "Runs directly on the keyboard",
     onboardCode: 170,
   },
   {
     id: "volume-up",
     label: "Volume up",
-    detail: "Runs directly on the keyboard",
     onboardCode: 169,
   },
   {
     id: "volume-mute",
     label: "Mute output",
-    detail: "Runs directly on the keyboard",
     onboardCode: 168,
   },
   {
     id: "microphone-toggle",
-    label: "Mute / unmute microphone",
-    detail: "Uses Zenblade while the app is running",
+    label: "Mute or unmute microphone",
     hostAction: true,
   },
   {
     id: "meeting-mode",
     label: "Apply meeting setup",
-    detail: "Selects this profile’s audio devices and unmutes",
     hostAction: true,
   },
   {
     id: "set-output",
-    label: "Select audio output",
-    detail: "Uses the selected output below",
+    label: "Switch to meeting output",
     hostAction: true,
-    needsOutput: true,
   },
   {
     id: "set-input",
-    label: "Select microphone",
-    detail: "Uses the selected microphone below",
+    label: "Switch to meeting microphone",
     hostAction: true,
-    needsInput: true,
   },
 ]);
 
@@ -259,7 +256,7 @@ function ruleActive(rule, context) {
   return context?.processes?.[rule.id] === true;
 }
 
-export function buildIndicatorOverlay(profile = {}, context = {}, phase = 0) {
+export function buildIndicatorOverlay(profile = {}, context = {}) {
   const normalized = normalizeSystemProfile(profile);
   if (!normalized.indicators.enabled) return {};
   const overlay = {};
@@ -267,15 +264,13 @@ export function buildIndicatorOverlay(profile = {}, context = {}, phase = 0) {
     .filter((rule) => ruleActive(rule, context))
     .sort((a, b) => a.priority - b.priority);
 
-  const put = (code, rule, intensity = 1, activity = null) => {
+  const put = (code, rule) => {
     const existing = overlay[code];
     if (existing && existing.priority > rule.priority) return;
     overlay[code] = {
       color: rule.color,
-      intensity,
       label: rule.name,
       priority: rule.priority,
-      ...(activity || {}),
     };
   };
 
@@ -284,21 +279,7 @@ export function buildIndicatorOverlay(profile = {}, context = {}, phase = 0) {
       put(rule.keyCode, rule);
       return;
     }
-    const keys = ROWS[rule.row] || [];
-    if (!keys.length) return;
-    const head = Math.abs(Math.round(phase)) % keys.length;
-    keys.forEach((key, index) => {
-      const distance = (head - index + keys.length) % keys.length;
-      put(
-        key.code,
-        rule,
-        distance < 4 ? 1 - distance * 0.22 : 0.14,
-        {
-          activityIndex: index,
-          activityCount: keys.length,
-        },
-      );
-    });
+    ROWS[rule.row]?.forEach((key) => put(key.code, rule));
   });
   return overlay;
 }
@@ -330,7 +311,7 @@ export function createIndicatorPreset(kind, keyCode = "M") {
       color: "#9ca3af",
     },
     activity: {
-      name: "Coding agent activity",
+      name: "Coding agent running",
       source: "process",
       match: "codex, claude, grok",
       color: "#7c5cff",

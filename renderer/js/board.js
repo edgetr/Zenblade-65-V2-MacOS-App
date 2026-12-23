@@ -1,8 +1,5 @@
-import { ROWS, keyName } from "./layout.js";
-import {
-  keyDisplayColor,
-  keyOverrideDisplayColor,
-} from "./preview.js";
+import { ROWS, keyGridColumn, keyName } from "./layout.js";
+import { keyDisplayColor } from "./preview.js";
 import { hexToRgb, rgbToCss } from "./color.js";
 import { $ } from "./dom.js";
 import { formatMm } from "./units.js";
@@ -22,7 +19,7 @@ export function createBoard({ state, onSelect, onPaint } = {}) {
         const key = document.createElement("button");
         key.type = "button";
         key.className = "key";
-        key.style.setProperty("--w", item.w);
+        key.style.gridColumn = keyGridColumn(item.w);
         key.textContent = item.label;
         Object.assign(key.dataset, {
           code: item.code,
@@ -53,8 +50,7 @@ export function createBoard({ state, onSelect, onPaint } = {}) {
     rowCount: +key.dataset.rows,
   });
 
-  // Use the computed device colour directly — no pastel lift on the fill.
-  // Legend readability comes from text-shadow in CSS, not whitened key tops.
+  // Use the computed device colour directly, with no pastel lift on the fill.
   function applyPaint(key, rgb, lit) {
     const css = rgbToCss(rgb);
     key.classList.toggle("is-lit", lit);
@@ -64,20 +60,22 @@ export function createBoard({ state, onSelect, onPaint } = {}) {
   const overrideSummary = (value) => {
     const parts = [
       `Press ${formatMm(value.press)}`,
-      `release ${formatMm(value.release)}`,
+      `Release ${formatMm(value.release)}`,
     ];
     if (typeof value.rapidTrigger === "boolean") {
       parts.push(`Rapid Trigger ${value.rapidTrigger ? "on" : "off"}`);
     }
     if (typeof value.continuousRapidTrigger === "boolean") {
-      parts.push(`continuous ${value.continuousRapidTrigger ? "on" : "off"}`);
+      parts.push(`Continuous ${value.continuousRapidTrigger ? "on" : "off"}`);
     }
-    return parts.join(" · ");
+    return parts.join("\n");
   };
 
   function paintRoot(root) {
     // Hidden panels are repainted when navigation shows them.
     if (!root || root.closest(".panel")?.hidden) return;
+    // The status map lights only the keys that have an active status.
+    const statusOnly = root.id === "indicatorBoard";
     const L = state.lighting,
       solid = L.mode === 1 || L.mode === 0 || !L.isOn,
       lit = L.isOn && L.mode !== 0;
@@ -88,40 +86,24 @@ export function createBoard({ state, onSelect, onPaint } = {}) {
       const status = state.statusOverlay?.[key.dataset.code];
       const overrideValue = state.keyOverrides[key.dataset.code];
       const override = !!overrideValue;
-      key.classList.toggle("is-override", override);
       const badge = key.querySelector(".key__badge");
       if (badge) {
         const text = override ? formatMm(overrideValue.press, { unit: false }) : "";
         if (badge.textContent !== text) badge.textContent = text;
       }
       key.classList.toggle("is-status", !!status);
-      key.classList.toggle("is-activity", status?.activityIndex != null);
-      key.classList.toggle("is-selected", selected.has(key.dataset.code));
-      key.classList.toggle("is-multi", selected.size > 1);
-      if (status?.activityIndex != null) {
-        key.style.setProperty("--activity-index", status.activityIndex);
-        key.style.setProperty("--activity-count", status.activityCount);
-      } else {
-        key.style.removeProperty("--activity-index");
-        key.style.removeProperty("--activity-count");
-      }
-      const baseRgb = override
-        ? keyOverrideDisplayColor(L, pos(key))
-        : keyDisplayColor(
-          L,
-          solid ? { col: 0, row: 0, colCount: 1, rowCount: 1 } : pos(key),
-        );
+      key.classList.toggle(
+        "is-selected",
+        !statusOnly && selected.has(key.dataset.code),
+      );
       const statusRgb = status ? hexToRgb(status.color) : null;
-      const intensity = status?.intensity ?? 1;
-      const rgb = statusRgb
-        ? {
-          r: Math.round(statusRgb.r * intensity),
-          g: Math.round(statusRgb.g * intensity),
-          b: Math.round(statusRgb.b * intensity),
-        }
-        : baseRgb;
-      key.title = status?.label || (override ? overrideSummary(overrideValue) : "");
-      applyPaint(key, rgb, !!statusRgb || lit || override);
+      const rgb = statusRgb || keyDisplayColor(
+        L,
+        solid ? { col: 0, row: 0, colCount: 1, rowCount: 1 } : pos(key),
+      );
+      key.title = status?.label ||
+        (override && !statusOnly ? overrideSummary(overrideValue) : "");
+      applyPaint(key, rgb, !!statusRgb || (lit && !statusOnly));
     });
   }
 

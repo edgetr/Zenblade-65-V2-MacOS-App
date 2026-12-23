@@ -1,26 +1,20 @@
-import { $ } from "./dom.js";
+import { $, removeButton } from "./dom.js";
 import { modeById } from "./lighting-modes.js";
 import { baseWireColor } from "./preview.js";
 import { rgbToCss } from "./color.js";
 import { formatMm } from "./units.js";
 import { PROFILE_COUNT } from "./protocol.js";
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
-// One-line summaries shown on each profile card.
-export function profileSummary(profile, appCount = 0) {
-  const lighting = profile.lighting;
-  const actuation = profile.actuation;
-  const overrides = Object.keys(profile.keyOverrides || {}).length;
-  const light = lighting.isOn ? modeById(lighting.mode).name : "Lights off";
-  const feel = `${formatMm(actuation.press)}${
-    actuation.rapidTrigger ? " · Rapid Trigger" : ""
-  }`;
-  const extras = [
-    overrides ? plural(overrides, "key override") : "",
-    appCount ? plural(appCount, "app") : "",
-  ].filter(Boolean).join(" · ");
-  return { light, feel, extras };
+// The lighting and feel shown on each profile card.
+export function profileSummary(profile) {
+  const { lighting, actuation } = profile;
+  return {
+    light: lighting.isOn ? modeById(lighting.mode).name : "Lighting off",
+    feel: [
+      formatMm(actuation.press),
+      ...(actuation.rapidTrigger ? ["Rapid Trigger"] : []),
+    ],
+  };
 }
 
 export function createProfilesUi({
@@ -53,20 +47,14 @@ export function createProfilesUi({
     if (nextRules === renderedRules) return;
     renderedRules = nextRules;
     rulesRoot.replaceChildren();
-    $("automationEmpty").hidden = state.automation.rules.length > 0;
     state.automation.rules.forEach((rule) => {
       const row = document.createElement("div");
       row.className = "automation-rule";
       row.dataset.bundleId = rule.bundleId;
 
-      const appInfo = document.createElement("div");
-      appInfo.className = "automation-rule__app";
-      const name = document.createElement("strong");
+      const name = document.createElement("span");
+      name.className = "automation-rule__app";
       name.textContent = rule.name;
-      const bundleId = document.createElement("small");
-      bundleId.textContent = rule.bundleId;
-      bundleId.className = "sr-only";
-      appInfo.append(name, bundleId);
 
       const select = document.createElement("select");
       select.className = "select-input";
@@ -79,16 +67,10 @@ export function createProfilesUi({
         option.selected = profile === rule.profile;
         select.append(option);
       });
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "btn btn--ghost automation-rule__remove";
+      const remove = removeButton(`Remove ${rule.name}`);
       remove.dataset.action = "remove";
-      remove.setAttribute("aria-label", `Remove ${rule.name}`);
-      remove.title = `Remove ${rule.name}`;
-      remove.innerHTML =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>';
 
-      row.append(appInfo, select, remove);
+      row.append(name, select, remove);
       rulesRoot.append(row);
     });
   }
@@ -101,51 +83,53 @@ export function createProfilesUi({
         card.type = "button";
         card.className = "profile-card";
         card.dataset.profile = String(index);
-        card.innerHTML = '<span class="profile-card__slot"></span>' +
-          '<strong class="profile-card__name"></strong>' +
+        card.innerHTML = '<strong class="profile-card__name"></strong>' +
           '<span class="profile-card__meta profile-card__light">' +
           '<i class="profile-card__dot" aria-hidden="true"></i><span></span></span>' +
-          '<span class="profile-card__meta profile-card__feel"></span>' +
-          '<span class="profile-card__meta profile-card__extras"></span>';
+          '<span class="profile-card__meta profile-card__feel"></span>';
         return card;
       }));
     }
     [...grid.children].forEach((card, index) => {
       const profile = model.profileAt(index);
-      const apps = state.automation.rules.filter((rule) => rule.profile === index).length;
-      const summary = profileSummary(profile, apps);
+      const summary = profileSummary(profile);
       const active = index === state.profile;
       const name = model.labelFor(index);
       card.classList.toggle("is-active", active);
       card.setAttribute("aria-pressed", String(active));
-      card.setAttribute("aria-label", `${name}, slot ${index + 1}. ${summary.light}, ${summary.feel}`);
-      card.querySelector(".profile-card__slot").textContent = `P${index + 1}`;
+      card.setAttribute("aria-label", [name, summary.light, ...summary.feel].join(", "));
       card.querySelector(".profile-card__name").textContent = name;
       card.querySelector(".profile-card__light span").textContent = summary.light;
       card.querySelector(".profile-card__dot").style.setProperty(
         "--dot",
         profile.lighting.isOn ? rgbToCss(baseWireColor(profile.lighting)) : "transparent",
       );
-      card.querySelector(".profile-card__feel").textContent = summary.feel;
-      card.querySelector(".profile-card__extras").textContent = summary.extras;
+      card.querySelector(".profile-card__feel").replaceChildren(
+        ...summary.feel.map((text) => {
+          const item = document.createElement("span");
+          item.textContent = text;
+          return item;
+        }),
+      );
     });
   }
 
   // Profile names appear in every profile picker on the page.
-  function syncProfileOptions(select, exclude = null) {
+  function syncProfileOptions(select, { exclude = null, none = null } = {}) {
     const wanted = Array.from({ length: PROFILE_COUNT }, (_, index) => index)
-      .filter((index) => index !== exclude);
+      .filter((index) => index !== exclude)
+      .map((index) => [String(index), model.labelFor(index)]);
+    if (none) wanted.unshift(["", none]);
     const value = select.value;
     if (select.options.length !== wanted.length ||
-      wanted.some((index, i) => select.options[i].value !== String(index))) {
-      select.replaceChildren(...wanted.map((index) => {
+      wanted.some(([key], i) => select.options[i].value !== key)) {
+      select.replaceChildren(...wanted.map(([key]) => {
         const option = document.createElement("option");
-        option.value = String(index);
+        option.value = key;
         return option;
       }));
     }
-    wanted.forEach((index, i) => {
-      const label = model.labelFor(index);
+    wanted.forEach(([, label], i) => {
       if (select.options[i].textContent !== label) select.options[i].textContent = label;
     });
     if ([...select.options].some((option) => option.value === value)) select.value = value;
@@ -158,29 +142,23 @@ export function createProfilesUi({
       disarm($("btnCopyProfile"));
       disarm($("btnResetProfile"));
     }
-    $("statProfile").textContent = state.name
-      ? `P${state.profile + 1} · ${state.name}`
-      : `P${state.profile + 1}`;
+    $("statProfile").textContent = model.labelFor(state.profile);
     renderCards();
     if (document.activeElement !== $("profileName")) {
       $("profileName").value = state.name || "";
     }
     $("profileName").placeholder = `Profile ${state.profile + 1}`;
-    syncProfileOptions($("profileCopyTarget"), state.profile);
-    syncProfileOptions($("automationDefaultProfile"));
+    syncProfileOptions($("profileCopyTarget"), { exclude: state.profile });
+    syncProfileOptions($("automationDefaultProfile"), { none: "Don’t switch" });
     rulesRoot.querySelectorAll('select[data-action="profile"]').forEach((select) =>
       syncProfileOptions(select)
     );
-    const retry = $("btnRetrySync");
-    if (retry) retry.hidden = !state.syncIncomplete;
+    $("btnRetrySync").hidden = !state.syncIncomplete;
 
     $("automationEnabled").checked = state.automation.enabled;
-    $("automationRestoreDefault").checked = state.automation.restoreDefault;
-    $("automationDefaultProfile").value = String(
-      state.automation.defaultProfile,
-    );
-    $("automationDefaultProfile").disabled =
-      !state.automation.restoreDefault;
+    $("automationDefaultProfile").value = state.automation.restoreDefault
+      ? String(state.automation.defaultProfile)
+      : "";
     renderRules();
   }
 
@@ -209,16 +187,17 @@ export function createProfilesUi({
   $("automationEnabled").addEventListener("change", (event) => {
     commitAutomation({ enabled: event.target.checked });
     if (event.target.checked && !state.automation.enabled) {
-      onError?.(new Error("Add an app rule or fallback first."));
+      onError?.(new Error("Add an app or choose a profile for other apps first."));
     }
   });
 
-  $("automationRestoreDefault").addEventListener("change", (event) => {
-    commitAutomation({ restoreDefault: event.target.checked });
-  });
-
   $("automationDefaultProfile").addEventListener("change", (event) => {
-    commitAutomation({ defaultProfile: Number(event.target.value) });
+    const { value } = event.target;
+    commitAutomation(
+      value === ""
+        ? { restoreDefault: false }
+        : { restoreDefault: true, defaultProfile: Number(value) },
+    );
   });
 
   $("btnAddApplications").addEventListener("click", () => {
@@ -275,7 +254,7 @@ export function createProfilesUi({
       if (!entry || entry.choice !== choice) {
         disarm(button);
         const original = button.textContent;
-        button.textContent = label(choice);
+        button.textContent = label();
         armed.set(button, {
           choice,
           original,
@@ -291,13 +270,13 @@ export function createProfilesUi({
   confirmTwice(
     $("btnCopyProfile"),
     copyChoice,
-    () => `Replace ${model.labelFor(Number($("profileCopyTarget").value))}?`,
+    () => "Replace settings?",
     (choice) => onCopy?.(Number(choice.split(">")[1])),
   );
   confirmTwice(
     $("btnResetProfile"),
     () => String(state.profile),
-    () => `Reset ${model.labelFor(state.profile)}?`,
+    () => "Confirm reset",
     () => onReset?.(),
   );
   $("profileCopyTarget").addEventListener("change", () => disarm($("btnCopyProfile")));
@@ -341,7 +320,7 @@ export function createProfilesUi({
     if (!available.length) {
       const empty = document.createElement("p");
       empty.className = "app-picker__empty";
-      empty.textContent = running.length ? "Every running app already has a rule." : "No other apps are running.";
+      empty.textContent = running.length ? "All running apps are added." : "No other apps are running.";
       list.append(empty);
     }
     available.forEach((application) => {

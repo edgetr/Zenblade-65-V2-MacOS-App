@@ -335,7 +335,7 @@ export class ZenbladeDevice {
     });
   }
   async connect(existing) {
-    if (!navigator.hid) throw Error("WebHID unavailable");
+    if (!navigator.hid) throw Error("Keyboard access is unavailable");
     // Callers may receive arbitrary WebHID connect events; never trust an
     // injected device without the same VID/PID validation used for discovery.
     let d = existing
@@ -346,7 +346,7 @@ export class ZenbladeDevice {
         await navigator.hid.requestDevice({ filters: HID_FILTERS }),
       );
     }
-    if (!d) throw Error("No Zenblade selected");
+    if (!d) throw Error("No Zenblade keyboard found");
     if (!d.opened) await d.open();
     this.device = d;
     d.addEventListener("inputreport", this._onInput);
@@ -380,10 +380,10 @@ export class ZenbladeDevice {
       // stalling every queued command until the timeout.
       if (item && this._busy) {
         this._settle(item);
-        item.reject(Error("Keyboard rejected the command"));
+        item.reject(Error("The keyboard rejected the change"));
         this._pump();
       } else {
-        this._emit("error", "Device error packet");
+        this._emit("error", "The keyboard reported an error");
       }
       return;
     }
@@ -400,7 +400,7 @@ export class ZenbladeDevice {
     this._busy = false;
   }
   execute(command, idLength) {
-    if (!this.connected) return Promise.reject(Error("Not connected"));
+    if (!this.connected) return Promise.reject(Error("The keyboard is not connected"));
     const raw = new Uint8Array(command), id = raw.slice(0, idLength);
     return new Promise((resolve, reject) => {
       const item = { id, wire: pad(raw), resolve, reject };
@@ -408,7 +408,7 @@ export class ZenbladeDevice {
         const i = this._queue.indexOf(item);
         if (i >= 0) this._queue.splice(i, 1);
         this._busy = false;
-        reject(Error("Timeout"));
+        reject(Error("The keyboard did not respond"));
         this._pump();
       }, this._timeoutMs);
       this._queue.push(item);
@@ -528,7 +528,7 @@ export class ZenbladeDevice {
   async writeKeymapKey(layer, logicalIndex, keycode) {
     const safeLayer = clampInt(layer, 0, LAYER_COUNT - 1);
     const safeIndex = clampInt(logicalIndex, 0, KEY_COUNT - 1);
-    if (safeIndex === 0) throw new Error("Escape cannot be remapped by firmware");
+    if (safeIndex === 0) throw new Error("Escape cannot be remapped");
     const position = logicalIndexToMatrix(safeIndex);
     const value = clampInt(keycode, 0, 0xffff);
     await this.execute([
